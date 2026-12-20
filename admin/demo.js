@@ -51,14 +51,28 @@ const ready = fetch('../content/site.json', { cache: 'no-cache' }).then(r => r.j
 });
 
 function viewStats(days) {
-  const since = Date.now() - days * 864e5;
-  const orders = DB.orders.filter(o => new Date(o.created_at) >= since);
+  const DAY = 864e5, now = Date.now(), since = now - days * DAY;
+  const inRange = (o, a, b) => { const t = new Date(o.created_at).getTime(); return t >= a && t < b; };
+  const orders = DB.orders.filter(o => inRange(o, since, now + 1));
+  const prevOrders = DB.orders.filter(o => inRange(o, since - days * DAY, since));
   const visitors = Math.round(orders.length * 16.5), views = Math.round(visitors * 1.35);
-  const byDay = new Map(); orders.forEach(o => { const k = o.created_at.slice(0, 10); byDay.set(k, (byDay.get(k) || 0) + 17); });
-  return { views, visitors,
-    by_day: [...byDay].sort().map(([d, n]) => ({ d, n })),
-    by_ref: [{ k: 'l.instagram.com', n: Math.round(views * .46) }, { k: 'direct', n: Math.round(views * .36) }, { k: 'google.com', n: Math.round(views * .12) }, { k: 'facebook.com', n: Math.round(views * .06) }],
-    by_device: [{ k: 'mobile', n: Math.round(views * .84) }, { k: 'desktop', n: Math.round(views * .12) }, { k: 'tablet', n: Math.round(views * .04) }] };
+  const byDay = new Map();
+  for (let d = days - 1; d >= 0; d--) { const k = new Date(now - d * DAY).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); byDay.set(k, 0); }
+  orders.forEach(o => { const k = new Date(o.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); if (byDay.has(k)) byDay.set(k, byDay.get(k) + 16); });
+  let r = 7; const jitter = () => { r = (r * 9301 + 49297) % 233280; return r / 233280; };
+  const keys = [...byDay.keys()]; keys.forEach(k => byDay.set(k, byDay.get(k) + Math.round(3 + jitter() * 6)));
+  const hourW = [1, 0, 0, 0, 0, 1, 2, 4, 5, 4, 3, 3, 3, 4, 4, 4, 5, 6, 8, 10, 11, 10, 7, 3];
+  const hw = hourW.reduce((a, b) => a + b, 0);
+  const added = Math.round(visitors * .22), opened = Math.round(visitors * .14), sent = orders.length;
+  const counts = new Map(); orders.forEach(o => o.items.forEach(i => counts.set(i.name, (counts.get(i.name) || 0) + i.qty)));
+  return { views, visitors, prev_views: Math.round(prevOrders.length * 16.5 * 1.35), prev_visitors: Math.round(prevOrders.length * 16.5),
+    returning: Math.round(visitors * .27),
+    by_day: keys.map(d => ({ d, n: byDay.get(d), v: Math.round(byDay.get(d) * 1.35) })),
+    by_hour: hourW.map((w, h) => ({ h, n: Math.round(views * w / hw) })).filter(x => x.n > 0),
+    by_ref: [{ k: 'l.instagram.com', n: Math.round(views * .31) }, { k: 'instagram-bio', n: Math.round(views * .17) }, { k: 'direct', n: Math.round(views * .26) }, { k: 'whatsapp-status', n: Math.round(views * .1) }, { k: 'google.com', n: Math.round(views * .11) }, { k: 'facebook.com', n: Math.round(views * .05) }],
+    by_device: [{ k: 'mobile', n: Math.round(views * .84) }, { k: 'desktop', n: Math.round(views * .12) }, { k: 'tablet', n: Math.round(views * .04) }],
+    funnel: { added, opened, sent, whatsapp: Math.round(visitors * .05) },
+    top_added: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => ({ k, n: Math.round(n * 1.6) })) };
 }
 
 let session = null;

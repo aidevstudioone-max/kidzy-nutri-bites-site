@@ -25,7 +25,7 @@ function h(tag, attrs, ...kids) {
   for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
   return e;
 }
-const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const pl = (n, w) => n + ' ' + (n === 1 ? w : w === 'person' ? 'people' : w + 's');
 const rs = n => 'Rs. ' + Math.round(n).toLocaleString('en-IN');
 const imgUrl = v => !v ? '' : DEMO && v.startsWith('blob:') ? v : v.startsWith(PHOTO_BASE) && PHOTO_BASE ? v : /^images\/[\w\-. ]+\.(webp|jpe?g|png)$/i.test(v) ? '../' + v : '';
 let toastT;
@@ -112,7 +112,7 @@ sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { recovering =
 $('signout').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
 
 /* ---------- app ---------- */
-const TABS = [['analytics', 'Analytics'], ['orders', 'Orders'], ['products', 'Cookies'], ['site', 'Shop settings'], ['reviews', 'Reviews'], ['account', 'Account']];
+const TABS = [['analytics', 'Sales'], ['traffic', 'Traffic'], ['orders', 'Orders'], ['products', 'Cookies'], ['site', 'Shop settings'], ['reviews', 'Reviews'], ['account', 'Account']];
 const D = { products: [], settings: null, reviews: [], orders: [], stats: null, days: 30 };
 let started = false;
 
@@ -141,7 +141,7 @@ function buildTabs() {
 function showTab(k) {
   TABS.forEach(([x]) => { $('t-' + x).setAttribute('aria-selected', String(x === k)); $('t-' + x).tabIndex = x === k ? 0 : -1; $('p-' + x).hidden = x !== k; });
   try { sessionStorage.setItem('kz-tab', k); } catch (e) { /* ignore */ }
-  ({ analytics: renderAnalytics, orders: renderOrders, products: renderProducts, site: renderSite, reviews: renderReviews })[k]?.();
+  ({ analytics: renderAnalytics, traffic: renderTraffic, orders: renderOrders, products: renderProducts, site: renderSite, reviews: renderReviews })[k]?.();
 }
 
 async function loadOrders() {
@@ -220,9 +220,7 @@ function renderAnalytics() {
   const slots = [['Morning (6–12)', 6, 12], ['Afternoon (12–4)', 12, 16], ['Evening (4–8)', 16, 20], ['Night (8–12)', 20, 24], ['Late night (12–6)', 0, 6]];
   barList($('a-hour'), cur.length ? slots.map(([l, a, b]) => [l, cur.filter(o => { const x = hourOf(o); return x >= a && x < b; }).length]) : [], v => pl(v, 'order'));
   barList($('a-area'), count(cur.filter(o => o.area), o => [o.area.trim().replace(/\b\w/g, c => c.toUpperCase()), 1]).slice(0, 8), v => pl(v, 'order'));
-  barList($('a-ref'), (st.by_ref || []).map(r => [r.k === 'direct' ? 'Direct / WhatsApp / typed link' : r.k, r.n]), v => pl(v, 'visit'));
   barList($('a-status'), cur.length || inRange.length ? STATUSES.map(([s, l]) => [l, inRange.filter(o => o.status === s).length]) : [], v => pl(v, 'order'));
-  barList($('a-dev'), (st.by_device || []).map(r => [r.k[0].toUpperCase() + r.k.slice(1), r.n]), v => pl(v, 'visit'));
 
   /* ideas */
   const S = [];
@@ -260,6 +258,73 @@ function renderAnalytics() {
   else if (allV >= 20 && insta / allV < .1) add('Instagram is barely sending visitors', 'Add the website link to the Instagram bio and to stories with a link sticker, so followers can order in one tap.');
   const box = $('a-sugg'); box.replaceChildren();
   S.slice(0, 7).forEach(([t, x, hi], i) => box.append(h('div', { class: 'sg' + (hi ? ' hi' : '') }, h('em', {}, String(i + 1)), h('div', {}, h('h4', {}, t), h('p', {}, x)))));
+}
+
+/* ---------- traffic ---------- */
+const LINKS = [['instagram-bio', 'Instagram bio link'], ['instagram-story', 'Instagram story link sticker'], ['instagram-dm', 'Instagram DM replies'], ['whatsapp-status', 'WhatsApp status'], ['whatsapp-chat', 'WhatsApp chats and groups'], ['google-profile', 'Google Business Profile']];
+const sourceName = k => {
+  const t = LINKS.find(l => l[0] === k); if (t) return t[1];
+  if (k === 'direct') return 'Direct, WhatsApp or typed in';
+  if (/instagram/.test(k)) return 'Instagram';
+  if (/facebook|fb\./.test(k)) return 'Facebook';
+  if (/google/.test(k)) return 'Google search';
+  if (/whatsapp|wa\.me/.test(k)) return 'WhatsApp';
+  if (/youtube/.test(k)) return 'YouTube';
+  return k;
+};
+const shopUrl = () => new URL('../', location.href).href;
+function renderTraffic() {
+  const rg = $('t-range'); rg.replaceChildren();
+  [[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '1 year']].forEach(([d, l]) => rg.append(h('button', { type: 'button', 'aria-pressed': String(D.days === d), onclick: async () => { D.days = d; await loadStats(); renderTraffic(); } }, l)));
+  const st = D.stats || {};
+  const vis = st.visitors || 0, views = st.views || 0, f = st.funnel || {};
+  const chg = (a, b) => { if (!b) return a ? ['New this period', 'up'] : ['', 'flat']; const p = Math.round((a - b) / b * 100); return [`${p >= 0 ? '+' : ''}${p}% vs before`, p > 0 ? 'up' : p < 0 ? 'down' : 'flat']; };
+  const k = $('t-kpis'); k.replaceChildren();
+  [['Visitors', vis, chg(vis, st.prev_visitors || 0)], ['Page views', views, chg(views, st.prev_views || 0)],
+   ['Came back again', vis ? pct(st.returning || 0, vis) + '%' : '–', [pl(st.returning || 0, 'returning visitor'), 'flat']],
+   ['Added a cookie', vis ? pct(f.added || 0, vis) + '%' : '–', [pl(f.added || 0, 'visitor'), 'flat']],
+   ['Sent an order', vis ? pct(f.sent || 0, vis) + '%' : '–', [pl(f.sent || 0, 'visitor'), 'flat']],
+   ['WhatsApp taps', f.whatsapp || 0, ['Header and laddu buttons', 'flat']]]
+    .forEach(([l, v, [c, cls]]) => k.append(h('div', { class: 'kpi' }, h('span', {}, l), h('b', {}, String(v)), h('small', { class: cls }, c))));
+
+  /* visitors by day */
+  const tr = $('t-trend'), ax = $('t-trend-ax'); tr.replaceChildren(); ax.replaceChildren();
+  const now = Date.now(), span = D.days * 864e5, buckets = D.days <= 30 ? D.days : D.days <= 90 ? 13 : 12, step = span / buckets, vals = Array(buckets).fill(0);
+  (st.by_day || []).forEach(r => { const t = new Date(r.d + 'T12:00:00+05:30').getTime(); const i = buckets - 1 - Math.floor((now - t) / step); if (i >= 0 && i < buckets) vals[i] += r.n; });
+  const mx = Math.max(...vals, 1);
+  vals.forEach((v, i) => { const d = new Date(now - (buckets - 1 - i) * step); tr.append(h('div', { style: `height:${v / mx * 100}%`, title: `${d.toLocaleDateString('en-IN', { ...IST, day: 'numeric', month: 'short' })}: ${pl(v, 'visitor')}` })); });
+  ax.append(h('span', {}, new Date(now - span).toLocaleDateString('en-IN', { ...IST, day: 'numeric', month: 'short' })), h('span', {}, 'Today'));
+
+  barList($('t-funnel'), vis ? [['Visited the website', vis], ['Added a cookie to the jar', f.added || 0], ['Opened the cookie jar', f.opened || 0], ['Sent an order on WhatsApp', f.sent || 0]] : [], v => `${pl(v, 'person')}${vis ? ' · ' + pct(v, vis) + '%' : ''}`, vis);
+  barList($('t-ref'), count(st.by_ref || [], r => [sourceName(r.k), r.n]), v => pl(v, 'visit'));
+  barList($('t-added'), (st.top_added || []).map(r => [r.k, r.n]), v => pl(v, 'time'));
+  const slots = [['Morning (6–12)', 6, 12], ['Afternoon (12–4)', 12, 16], ['Evening (4–8)', 16, 20], ['Night (8–12)', 20, 24], ['Late night (12–6)', 0, 6]];
+  const hrs = st.by_hour || [];
+  barList($('t-hours'), hrs.length ? slots.map(([l, a, b]) => [l, hrs.filter(x => x.h >= a && x.h < b).reduce((s, x) => s + x.n, 0)]) : [], v => pl(v, 'visit'));
+  barList($('t-dev'), (st.by_device || []).map(r => [r.k[0].toUpperCase() + r.k.slice(1), r.n]), v => pl(v, 'visit'));
+
+  /* plain-language takeaways */
+  const ins = $('t-ins'); ins.replaceChildren();
+  const tips = [];
+  const refs = count(st.by_ref || [], r => [sourceName(r.k), r.n]), totalRef = refs.reduce((a, r) => a + r[1], 0);
+  if (!vis) tips.push(['No visits recorded yet', 'Share the website link from the box below in your Instagram bio and WhatsApp status. Visits will appear here within minutes.']);
+  else {
+    const platform = n => /^Instagram/.test(n) ? 'Instagram' : /^WhatsApp/.test(n) ? 'WhatsApp' : /^Google/.test(n) ? 'Google' : n;
+    const plat = count(refs, r => [platform(r[0]), r[1]]);
+    if (plat[0] && totalRef) tips.push([`${plat[0][0]} brings the most visitors`, `${pct(plat[0][1], totalRef)}% of visits come from ${plat[0][0] === 'Direct, WhatsApp or typed in' ? 'direct visits' : plat[0][0]}${plat[0][0] === 'Instagram' ? ', counting posts, stories and the bio link' : ''}.`]);
+    if (vis >= 20 && (f.added || 0) / vis < .15) tips.push(['Most visitors only look', `Only ${pct(f.added || 0, vis)}% add a cookie. Showing prices in Instagram posts and adding a “Taster pack” can help people decide.`]);
+    if ((f.added || 0) >= 5 && (f.sent || 0) / (f.added || 1) < .5) tips.push(['People fill the jar but don’t send', `${pct((f.added || 0) - (f.sent || 0), f.added || 1)}% of people who added a cookie didn’t send the order. Stating delivery areas and charges clearly near the jar usually helps.`]);
+  }
+  tips.slice(0, 3).forEach(([t, x], i) => ins.append(h('div', { class: 'sg' + (i ? '' : ' hi') }, h('em', {}, String(i + 1)), h('div', {}, h('h4', {}, t), h('p', {}, x)))));
+
+  /* tracked links */
+  const lk = $('t-links'); lk.replaceChildren();
+  LINKS.forEach(([code, label]) => {
+    const url = shopUrl() + '?src=' + code;
+    const b = h('button', { class: 'btn ghost sm', type: 'button' }, 'Copy');
+    b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(url); toast('Link copied: ' + label); } catch (e) { toast('Copy did not work. Press and hold the link to copy it.', true); } });
+    lk.append(h('div', { class: 'lk' }, h('b', {}, label), h('code', {}, url), b));
+  });
 }
 
 /* ---------- orders ---------- */

@@ -31,7 +31,8 @@ const fmtPhone = d => d.length === 12 && d.startsWith('91') ? `+91 ${d.slice(2, 
 let S = null, P = [], jar = {};
 const newRef = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint8Array(5); crypto.getRandomValues(b); return 'KZ-' + [...b].map(x => a[x % a.length]).join(''); };
 let orderRef = newRef();
-const refHost = () => { try { const h = document.referrer ? new URL(document.referrer).hostname : ''; return h && h !== location.hostname ? h.replace(/^www\./, '') : ''; } catch (e) { return ''; } };
+const tagged = (() => { try { const q = new URLSearchParams(location.search); return (q.get('src') || q.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9.-]/g, '').slice(0, 40); } catch (e) { return ''; } })();
+const refHost = () => { if (tagged) return tagged; try { const h = document.referrer ? new URL(document.referrer).hostname : ''; return h && h !== location.hostname ? h.replace(/^www\./, '') : ''; } catch (e) { return ''; } };
 const wa = t => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(t)}`;
 
 function clean(raw) {
@@ -110,6 +111,11 @@ function renderContent() {
   for (const k of Object.keys(jar)) { const p = byId(k); if (!p || !p.ok) delete jar[k]; else jar[k] = Math.min(MAX_QTY, Math.max(0, jar[k] | 0)); }
   bindCards(); observe(); renderJar();
 }
+
+/* ---------- visitor id + action tracking (no personal data) ---------- */
+let VID = '';
+try { VID = localStorage.getItem('kz-v') || ''; if (!VID) { const b = new Uint8Array(12); crypto.getRandomValues(b); VID = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem('kz-v', VID); } } catch (e) { VID = ''; }
+const track = (kind, product) => { if (SB) sbRpc('log_event', { p_kind: kind, p_product: product && UUID.test(product) ? product : null, p_visitor: VID, p_ref: refHost() }, true).catch(() => {}); };
 
 /* ---------- motion ---------- */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
@@ -192,7 +198,7 @@ function burst(x, y) { for (let i = 0; i < 10; i++) { const c = el('i', 'crm'); 
 $('#grid').addEventListener('click', e => {
   const b = e.target.closest('.add'); if (!b || b.disabled || !S.open) return;
   const id = b.dataset.id, p = byId(id); if (!p || !p.ok) return;
-  jar[id] = Math.min(MAX_QTY, (jar[id] || 0) + 1);
+  jar[id] = Math.min(MAX_QTY, (jar[id] || 0) + 1); track('add', id);
   const r = b.getBoundingClientRect(), j = $('#jarbtn').getBoundingClientRect(); burst(r.left + r.width / 2, r.top);
   const f = el('i', 'fly'); f.style.background = p.c; f.style.left = r.left + r.width / 2 - 17 + 'px'; f.style.top = r.top + 'px'; document.body.append(f);
   requestAnimationFrame(() => { f.style.transform = `translate(${j.left + 21 - (r.left + r.width / 2 - 17)}px,${j.top + 21 - r.top}px) scale(.5)`; f.style.opacity = .6; });
@@ -202,7 +208,7 @@ $('#grid').addEventListener('click', e => {
 $('#items').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const k = b.dataset.q; jar[k] = Math.min(MAX_QTY, Math.max(0, (jar[k] || 0) + Number(b.dataset.d))); if (!jar[k]) delete jar[k]; renderJar(); });
 ['nm', 'ar'].forEach(i => { const x = $('#' + i); x.maxLength = MAX_FIELD; x.addEventListener('input', renderJar); });
 const sh = $('#sheet');
-const open = () => { sh.classList.add('on'); renderJar(); $('#close').focus(); }, close = () => { sh.classList.remove('on'); $('#jarbtn').focus(); };
+const open = () => { sh.classList.add('on'); renderJar(); $('#close').focus(); track('jar_open'); }, close = () => { sh.classList.remove('on'); $('#jarbtn').focus(); };
 $('#jarbtn').addEventListener('click', open); $('#close').addEventListener('click', close); $('#scrim').addEventListener('click', close);
 addEventListener('keydown', e => { if (e.key === 'Escape' && sh.classList.contains('on')) close(); });
 $('#send').addEventListener('click', e => {
@@ -213,6 +219,7 @@ $('#send').addEventListener('click', e => {
   if (SB && ids.every(k => UUID.test(k))) {
     sbRpc('place_order', { p_items: ids.map(k => ({ id: k, qty: jar[k] })), p_name: txt($('#nm').value, MAX_FIELD), p_area: txt($('#ar').value, MAX_FIELD), p_ref: orderRef, p_source: refHost() }, true).catch(() => {});
   }
+  track('send');
   const done = orderRef;
   setTimeout(() => { jar = {}; orderRef = newRef(); renderJar(); const ty = $('#thanks'); ty.textContent = `Thank you! Your order ${done} is ready in WhatsApp. Tap send there and we'll confirm it.`; ty.hidden = false; }, 400);
 });
@@ -242,10 +249,11 @@ load
     const g = $('#grid'); g.replaceChildren(el('p', 'empty', 'The cookie shelf could not load. Please refresh the page.'));
   });
 
+['#navwa', '#ladwa'].forEach(s => $(s).addEventListener('click', () => { if ($(s).href.startsWith('https://wa.me/')) track('whatsapp'); }));
+
 /* ---------- count the visit (no personal data) ---------- */
 if (SB) {
-  let vid = '';
-  try { vid = localStorage.getItem('kz-v') || ''; if (!vid) { const b = new Uint8Array(12); crypto.getRandomValues(b); vid = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem('kz-v', vid); } } catch (e) { vid = ''; }
+  const vid = VID;
   const w = Math.min(screen.width, innerWidth), device = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : /iPad|Tablet/i.test(navigator.userAgent) || w < 1024 && 'ontouchend' in document ? 'tablet' : 'desktop';
   let seen = false; try { seen = sessionStorage.getItem('kz-seen') === '1'; sessionStorage.setItem('kz-seen', '1'); } catch (e) { seen = false; }
   if (!seen) sbRpc('log_view', { p_path: '/', p_ref: refHost(), p_device: device, p_visitor: vid }).catch(() => {});

@@ -51,6 +51,7 @@ Commit, wait a minute for GitHub Pages, then open `yoursite/admin/`.
 ## What the owner can do in /admin
 
 - **Analytics**: orders, sales, average order, jars sold, visitors, best sellers, busiest days and times, top areas, where visitors come from, and a list of ideas to grow sales based on those numbers.
+- **Traffic**: visitors and page views (compared with the period before), returning visitors, where visitors come from (Instagram, Google, WhatsApp…), how many visitors add a cookie, open the jar and send an order, the most-added cookies, busiest visiting times and devices. It also lists ready-made **tracked links** (Instagram bio, story sticker, DM replies, WhatsApp status, WhatsApp chats, Google profile). Use these instead of the plain address so each source shows up separately.
 - **Orders**: every order from the website, with status (New → Confirmed → Delivered / Cancelled), private notes, search, and CSV download.
 - **Cookies**: add, edit, reorder, delete, change prices and photos, mark sold out.
 - **Shop settings**: WhatsApp number, pause orders, notice banner, laddu section, main photos.
@@ -73,7 +74,7 @@ Commit, wait a minute for GitHub Pages, then open `yoursite/admin/`.
 - Every table has Row Level Security. Visitors can only read shop content. They cannot read orders or visit logs, or change anything. Orders go through `place_order()`, which recalculates prices on the server, limits quantities to 20 a cookie, and rejects orders when ordering is paused.
 - Only accounts listed in `public.admins` can edit, upload photos or see orders. New sign-ups are switched off.
 - Both pages use a strict Content Security Policy. The Supabase library is served from this site, not a third-party CDN.
-- Visit counting stores no IP addresses, names or contact details: only the page, the referring website, device type and a random browser ID.
+- Visit and action counting (page visits, cookie added, jar opened, order sent, WhatsApp tapped) stores no IP addresses, names or contact details: only the referring website or link tag, device type and a random browser ID.
 - The publishable key in `config.js` is meant to be public. The secret key must never appear in this repo.
 - Turn on two-factor login for the GitHub and Supabase accounts.
 - Free Supabase projects pause after a week with very little activity. Normal shop traffic keeps it active; if it ever pauses, restore it from the Supabase dashboard, or upgrade to Pro for a shop that must never pause.

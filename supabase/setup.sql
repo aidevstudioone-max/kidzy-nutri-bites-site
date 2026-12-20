@@ -7,9 +7,9 @@
 --   * The public website uses the PUBLISHABLE key. Anyone can see that key,
 --     so every table has Row Level Security (RLS) switched on.
 --   * Visitors can only READ shop content (settings, products, reviews).
---   * Visitors cannot read, change or delete orders or visit logs. They can
---     only call place_order() and log_view(), which check every value and
---     recompute prices on the server.
+--   * Visitors cannot read, change or delete orders, visit logs or events.
+--     They can only call place_order(), log_view() and log_event(), which
+--     check every value (place_order also recomputes prices on the server).
 --   * Only users listed in public.admins can edit content, upload photos,
 --     see orders or see analytics.
 -- =====================================================================
@@ -221,25 +221,76 @@ end $$;
 revoke all on function public.log_view(text, text, text, text) from public;
 grant execute on function public.log_view(text, text, text, text) to anon, authenticated;
 
--- ---------- view_stats(): visit numbers for the analytics tab (admins only) ----------
+-- ---------- shopping events (no personal data) ----------
+-- add = cookie added to jar, jar_open = jar opened, send = order sent to WhatsApp,
+-- whatsapp = header / laddu WhatsApp button tapped
+create table if not exists public.events (
+  id         bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  kind       text not null check (kind in ('add','jar_open','send','whatsapp')),
+  product_id uuid,
+  visitor    text not null default '' check (char_length(visitor) <= 40),
+  ref        text not null default '' check (char_length(ref) <= 60)
+);
+create index if not exists events_created_idx on public.events (created_at desc);
+alter table public.events enable row level security;
+drop policy if exists "admin reads events" on public.events;
+create policy "admin reads events" on public.events for select to authenticated using ((select public.is_admin()));
+revoke all on public.events from anon;
+revoke insert, update, delete, truncate on public.events from authenticated;
+
+create or replace function public.log_event(p_kind text, p_product text default null, p_visitor text default '', p_ref text default '')
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  if p_kind not in ('add','jar_open','send','whatsapp') then return; end if;
+  if (select count(*) from public.events where created_at > now() - interval '1 minute') >= 600 then return; end if;
+  insert into public.events (kind, product_id, visitor, ref) values (
+    p_kind,
+    case when p_product ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then p_product::uuid end,
+    left(regexp_replace(coalesce(p_visitor, ''), '[^A-Za-z0-9]', '', 'g'), 40),
+    left(regexp_replace(lower(coalesce(p_ref, '')), '[^a-z0-9.-]', '', 'g'), 60)
+  );
+end $$;
+revoke all on function public.log_event(text, text, text, text) from public;
+grant execute on function public.log_event(text, text, text, text) to anon, authenticated;
+
+-- ---------- view_stats(): traffic numbers for the admin (admins only) ----------
 create or replace function public.view_stats(p_days int default 30)
 returns jsonb language plpgsql stable security definer set search_path = ''
 as $$
-declare v_since timestamptz; v jsonb;
+declare v_since timestamptz; v_prev timestamptz; v jsonb;
 begin
   if not public.is_admin() then raise exception 'not_allowed'; end if;
   v_since := now() - make_interval(days => greatest(1, least(p_days, 366)));
+  v_prev  := v_since - make_interval(days => greatest(1, least(p_days, 366)));
   select jsonb_build_object(
-    'views',    (select count(*) from public.page_views where created_at >= v_since),
-    'visitors', (select count(distinct nullif(visitor, '')) from public.page_views where created_at >= v_since),
-    'by_day',   coalesce((select jsonb_agg(jsonb_build_object('d', d, 'n', n) order by d) from (
-                  select (created_at at time zone 'Asia/Kolkata')::date as d, count(distinct coalesce(nullif(visitor, ''), id::text)) as n
+    'views',         (select count(*) from public.page_views where created_at >= v_since),
+    'visitors',      (select count(distinct nullif(visitor, '')) from public.page_views where created_at >= v_since),
+    'prev_views',    (select count(*) from public.page_views where created_at >= v_prev and created_at < v_since),
+    'prev_visitors', (select count(distinct nullif(visitor, '')) from public.page_views where created_at >= v_prev and created_at < v_since),
+    'returning',     (select count(distinct visitor) from public.page_views p where created_at >= v_since and visitor <> ''
+                        and exists (select 1 from public.page_views q where q.visitor = p.visitor and q.created_at < v_since)),
+    'by_day',   coalesce((select jsonb_agg(jsonb_build_object('d', d, 'n', n, 'v', vw) order by d) from (
+                  select (created_at at time zone 'Asia/Kolkata')::date as d,
+                         count(distinct coalesce(nullif(visitor, ''), id::text)) as n, count(*) as vw
+                  from public.page_views where created_at >= v_since group by 1) x), '[]'::jsonb),
+    'by_hour',  coalesce((select jsonb_agg(jsonb_build_object('h', h, 'n', n) order by h) from (
+                  select extract(hour from created_at at time zone 'Asia/Kolkata')::int as h, count(*) as n
                   from public.page_views where created_at >= v_since group by 1) x), '[]'::jsonb),
     'by_ref',   coalesce((select jsonb_agg(jsonb_build_object('k', k, 'n', n) order by n desc) from (
                   select coalesce(nullif(ref, ''), 'direct') as k, count(*) as n
-                  from public.page_views where created_at >= v_since group by 1 order by 2 desc limit 8) x), '[]'::jsonb),
+                  from public.page_views where created_at >= v_since group by 1 order by 2 desc limit 10) x), '[]'::jsonb),
     'by_device',coalesce((select jsonb_agg(jsonb_build_object('k', device, 'n', n) order by n desc) from (
-                  select device, count(*) as n from public.page_views where created_at >= v_since group by 1) x), '[]'::jsonb)
+                  select device, count(*) as n from public.page_views where created_at >= v_since group by 1) x), '[]'::jsonb),
+    'funnel',   jsonb_build_object(
+                  'added',  (select count(distinct visitor) from public.events where created_at >= v_since and kind = 'add' and visitor <> ''),
+                  'opened', (select count(distinct visitor) from public.events where created_at >= v_since and kind = 'jar_open' and visitor <> ''),
+                  'sent',   (select count(distinct visitor) from public.events where created_at >= v_since and kind = 'send' and visitor <> ''),
+                  'whatsapp', (select count(*) from public.events where created_at >= v_since and kind = 'whatsapp')),
+    'top_added',coalesce((select jsonb_agg(jsonb_build_object('k', name, 'n', n) order by n desc) from (
+                  select p.name, count(*) as n from public.events e join public.products p on p.id = e.product_id
+                  where e.created_at >= v_since and e.kind = 'add' group by 1 order by 2 desc limit 8) x), '[]'::jsonb)
   ) into v;
   return v;
 end $$;
