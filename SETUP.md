@@ -1,58 +1,80 @@
-# Kidzy Nutri Bites: going live
+# Kidzy Nutri Bites: setup and handover
 
-## What's in this folder
+## How it fits together
+
+| Part | Where | What it does |
+|---|---|---|
+| Website | GitHub Pages (later Vercel or the client's domain) | The shop customers see |
+| Database | Supabase (free plan) | Products, prices, photos, settings, reviews, orders, visit counts |
+| Admin panel | `yoursite/admin/` | Owner logs in, edits the shop, sees orders and analytics |
+| Orders | WhatsApp | Customer fills the cookie jar, taps send, WhatsApp opens with the order. The order is also saved for the admin's order history. |
 
 | Path | What it is |
 |---|---|
-| `index.html` | The website |
-| `assets/app.js` | The site's script (cookie jar, animations, loading content) |
-| `content/site.json` | **All editable content**: products, prices, photos, stock, WhatsApp number, reviews |
-| `images/` | Photos |
-| `.pages.yml` | Admin panel setup for Pages CMS |
-| `admin/` | Owner login page at `yoursite/admin` (username + password, forgot-password and change-login screens) |
-| `content/admin.json` | The /admin username and password code (SHA-256, never the plain password) |
+| `index.html`, `assets/app.js` | The shop |
+| `assets/config.js` | Supabase project URL + publishable key (both public by design) + admin usernames |
+| `admin/` | Admin panel |
+| `supabase/setup.sql` | Creates the tables, security rules and starting content |
+| `content/site.json` | Backup copy of the shop content, used only if the database can't be reached |
+| `vendor/` | Supabase's browser library (pinned version, served from this site) |
 
-There is no database and no server. The site is plain files. The owner's edits change `content/site.json` and `images/`, and the site reads them on every visit.
+## 1. Create the database (about 10 minutes)
 
-## 1. Put it on GitHub Pages (about 10 minutes)
+1. Go to **supabase.com**, sign up (free), and click **New project**.
+   - Name: `kidzy-nutri-bites` · Region: **Mumbai** (closest to customers) · set a database password and keep it safe.
+2. When the project is ready, open **SQL Editor → New query**, paste everything from `supabase/setup.sql`, and click **Run**. It should finish with "Success".
+3. **Authentication → Sign In / Providers → Email**: turn **off** "Allow new users to sign up". Only accounts you add yourself can then exist.
+4. **Authentication → Users → Add user → Create new user**: enter the admin email and a password, and tick **Auto Confirm User**.
+   Supabase does not accept passwords shorter than 6 characters; use 8 or more.
+5. Back in **SQL Editor**, run this line with that email to make the account an admin:
+   ```sql
+   insert into public.admins (user_id) select id from auth.users where email = 'ADMIN-EMAIL-HERE';
+   ```
+6. **Authentication → URL Configuration**:
+   - Site URL: `https://aidevstudioone-max.github.io/kidzy-nutri-bites-site/admin/`
+   - Redirect URLs: add the same address. (Update both when the site moves to Vercel or a domain.)
+7. **Project Settings → API Keys**: copy the **Project URL** and the **Publishable key** (starts with `sb_publishable_`).
+   **Never** copy the *secret* / *service_role* key anywhere.
 
-1. Create a new **public** repository (GitHub Pages on a free account needs a public repo; nothing secret is in these files).
-2. Upload everything in this folder, including the hidden `.pages.yml`.
-3. Repository → **Settings → Pages** → Source: *Deploy from a branch* → `main` / `(root)` → Save.
-4. After a minute the site is live at `https://<account>.github.io/<repo>/`.
-5. Optional: add the client's own domain under Settings → Pages → Custom domain, and tick **Enforce HTTPS**.
+## 2. Connect the site
 
-## 2. Turn on the admin panel (Pages CMS)
+Put the two values from step 7 into `assets/config.js`, and map the short username to the admin email:
 
-1. Go to **https://app.pagescms.org** and sign in with the GitHub account that owns the repo.
-2. Open the repository. Pages CMS reads `.pages.yml` and shows a form called **Shop, products and prices**.
-3. Invite the owner **by email** (Collaborators). They don't need a GitHub account or access to the code.
-4. The owner goes to **yoursite/admin**, taps *Open the admin panel*, logs in, edits prices, swaps photos, marks items sold out, and clicks **Save**.
-5. Each save updates the repo. GitHub Pages redeploys automatically, usually within a minute or two (check the repo's **Actions** tab).
+```js
+supabaseUrl: 'https://xxxx.supabase.co',
+publishableKey: 'sb_publishable_...',
+usernames: { admin: 'ADMIN-EMAIL-HERE' }
+```
 
-## 3. Switch the WhatsApp number from testing to the owner
+Commit, wait a minute for GitHub Pages, then open `yoursite/admin/`.
 
-The number is currently the test number **919022683699**.
-In the admin panel change **WhatsApp number for orders** to the owner's number (country code + number, digits only, e.g. `919555611935`) and save.
+## What the owner can do in /admin
 
-## 4. Security checklist before launch
+- **Analytics**: orders, sales, average order, jars sold, visitors, best sellers, busiest days and times, top areas, where visitors come from, and a list of ideas to grow sales based on those numbers.
+- **Orders**: every order from the website, with status (New → Confirmed → Delivered / Cancelled), private notes, search, and CSV download.
+- **Cookies**: add, edit, reorder, delete, change prices and photos, mark sold out.
+- **Shop settings**: WhatsApp number, pause orders, notice banner, laddu section, main photos.
+- **Reviews**: add, edit, delete.
+- **Account**: change password, change login email.
+- **Forgot password?** on the login screen emails a reset link.
 
-- [ ] Turn on **two-factor authentication** on the GitHub account that owns the repo, and on every account with write access.
-- [ ] Keep repo collaborators to the minimum (only you). The owner gets access via Pages CMS email invite only.
-- [ ] Settings → Branches → add a protection rule on `main` blocking force-pushes and deletion.
-- [ ] Settings → Pages → **Enforce HTTPS** ticked.
-- [ ] Never put passwords, API keys or payment details in this repo; it is public.
+## Handover to the client
 
-## How the site protects itself
+1. In `/admin` → **Account**, change the login email to the client's email (they confirm it from their inbox), or add a new user for them in Supabase (step 1.4–1.5) and delete the test user.
+2. In `assets/config.js`, change `usernames` to the client's chosen username → their email.
+3. The client sets their own password with **Forgot password?**, or in **Account**.
+4. In **Shop settings**, change the WhatsApp number to the client's.
+5. In **Orders**, delete the test orders.
+6. Transfer the Supabase project to the client's own Supabase organisation (Project Settings → General → Transfer project) and the GitHub repo to their account, or keep both under Thikaana if you maintain the site.
+7. If the site moves (Vercel or a domain), update the Site URL and Redirect URLs in step 1.6.
 
-- No server, login page, database or payment form on the public site, so there is nothing there to break into.
-- A Content Security Policy only allows scripts from the site itself, and images from the site itself.
-- Everything from `site.json` is shown as plain text, never as code. Photo paths must point inside `images/`. Prices, quantities (max 20 per item) and the phone number are checked before use.
-- Orders are a pre-filled WhatsApp message. A customer can edit that message before sending, so the owner should always confirm the price in the WhatsApp chat before dispatching.
+## Security notes
 
-## Admin login (/admin)
-
-- Testing login: username `admin`, password set by Thikaana for testing.
-- **Forgot password?** on the login screen tells the owner to contact the person named in *Who to contact for a forgotten password*.
-- **At handover:** sign in at /admin, choose **Change username or password**, enter the client's new username and a password of 10+ characters, then paste the two values it shows into **Admin login** in Pages CMS and save. Also update *Who to contact*.
-- This screen is a front door only. The site has no server, so it cannot truly lock anything; editing is protected by the Pages CMS sign-in behind it. Don't reuse this password anywhere else.
+- Every table has Row Level Security. Visitors can only read shop content. They cannot read orders or visit logs, or change anything. Orders go through `place_order()`, which recalculates prices on the server, limits quantities to 20 a cookie, and rejects orders when ordering is paused.
+- Only accounts listed in `public.admins` can edit, upload photos or see orders. New sign-ups are switched off.
+- Both pages use a strict Content Security Policy. The Supabase library is served from this site, not a third-party CDN.
+- Visit counting stores no IP addresses, names or contact details: only the page, the referring website, device type and a random browser ID.
+- The publishable key in `config.js` is meant to be public. The secret key must never appear in this repo.
+- Turn on two-factor login for the GitHub and Supabase accounts.
+- Free Supabase projects pause after a week with very little activity. Normal shop traffic keeps it active; if it ever pauses, restore it from the Supabase dashboard, or upgrade to Pro for a shop that must never pause.
+- Supabase's built-in email sender is limited to a few emails per hour, which is fine for password resets. For more, connect your own email service under Authentication → SMTP.

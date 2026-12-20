@@ -9,10 +9,19 @@ const MAX_QTY = 20, MAX_FIELD = 60;
 
 /* ---------- validation: never trust the content file blindly ---------- */
 const txt = (v, max = 300) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+const CFG = window.KIDZY_CONFIG || {};
+const SB = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(CFG.supabaseUrl || '') && /^(sb_publishable_[\w-]+|ey[\w-]+\.[\w-]+\.[\w-]+)$/.test(CFG.publishableKey || '') ? CFG : null;
+const PHOTO_BASE = SB ? SB.supabaseUrl + '/storage/v1/object/public/photos/' : null;
 const safeImg = (v, fallback = '') => {
-  const p = txt(v, 200).replace(/^\/+/, '');
+  const raw = txt(v, 300);
+  if (PHOTO_BASE && raw.startsWith(PHOTO_BASE)) { const f = raw.slice(PHOTO_BASE.length); return /^[\w\-.]+\.(webp|jpe?g|png)$/i.test(f) && !f.includes('..') ? raw : fallback; }
+  const p = raw.replace(/^\/+/, '');
   return /^images\/[\w\-. ]+\.(webp|jpe?g|png)$/i.test(p) && !p.includes('..') ? p : fallback;
 };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const sbHeaders = () => ({ apikey: SB.publishableKey, 'Content-Type': 'application/json' });
+const sbGet = path => fetch(SB.supabaseUrl + '/rest/v1/' + path, { headers: sbHeaders(), cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+const sbRpc = (fn, body, keepalive) => fetch(SB.supabaseUrl + '/rest/v1/rpc/' + fn, { method: 'POST', headers: sbHeaders(), body: JSON.stringify(body), keepalive: !!keepalive });
 const safePhone = v => { const r = String(v ?? ''); if (/[^\d\s+()-]/.test(r)) return ''; const d = r.replace(/\D/g, ''); return d.length >= 10 && d.length <= 15 ? d : ''; };
 const safePrice = v => { const n = Number(v); return Number.isFinite(n) && n > 0 && n <= 100000 ? Math.round(n) : null; };
 const CATS = ['millet', 'oats', 'choco', 'classic'];
@@ -20,12 +29,15 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const fmtPhone = d => d.length === 12 && d.startsWith('91') ? `+91 ${d.slice(2, 7)} ${d.slice(7)}` : '+' + d;
 
 let S = null, P = [], jar = {};
+const newRef = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint8Array(5); crypto.getRandomValues(b); return 'KZ-' + [...b].map(x => a[x % a.length]).join(''); };
+let orderRef = newRef();
+const refHost = () => { try { const h = document.referrer ? new URL(document.referrer).hostname : ''; return h && h !== location.hostname ? h.replace(/^www\./, '') : ''; } catch (e) { return ''; } };
 const wa = t => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(t)}`;
 
 function clean(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   const products = (Array.isArray(r.products) ? r.products : []).slice(0, 60).map((p, i) => ({
-    id: 'p' + i,
+    id: typeof p?.id === 'string' && UUID.test(p.id) ? p.id : 'p' + i,
     n: txt(p?.name, 80), t: txt(p?.tagline, 120), p: safePrice(p?.price), w: txt(p?.weight, 40) || '250 g',
     img: safeImg(p?.image, ''),
     i: (Array.isArray(p?.ingredients) ? p.ingredients : []).map(x => txt(x, 30)).filter(Boolean).slice(0, 16),
@@ -151,6 +163,7 @@ function renderJar() {
   const count = ids.reduce((a, k) => a + jar[k], 0), tot = ids.reduce((a, k) => a + jar[k] * byId(k).p, 0);
   $('#jc').textContent = count; $('#tt').textContent = 'Rs. ' + tot.toLocaleString('en-IN');
   const box = $('#items'); box.replaceChildren();
+  if (ids.length) $('#thanks').hidden = true;
   if (!ids.length) box.append(el('p', 'empty', 'Your jar is empty. Add a few cookies from the shelf!'));
   ids.forEach(k => {
     const p = byId(k), li = el('div', 'li');
@@ -169,7 +182,7 @@ function renderJar() {
   } });
   $$('.add').forEach(b => { const p = byId(b.dataset.id); if (!p || !p.ok) return; const q = jar[b.dataset.id] || 0; b.textContent = q ? `In jar · ${q}` : 'Add to jar'; b.classList.toggle('done', q > 0); b.disabled = !S.open || q >= MAX_QTY; });
   const nm = txt($('#nm').value, MAX_FIELD), ar = txt($('#ar').value, MAX_FIELD);
-  const msg = ['Hi Kidzy Nutri Bites! I would like to order:', ...ids.map(k => `• ${byId(k).n} × ${jar[k]} (Rs. ${byId(k).p * jar[k]})`), `Total: Rs. ${tot}`, nm && `Name: ${nm}`, ar && `Area: ${ar}`, 'Please confirm the price, delivery and payment. Thank you!'].filter(Boolean).join('\n');
+  const msg = [`Hi Kidzy Nutri Bites! Order ${orderRef}. I would like to order:`, ...ids.map(k => `• ${byId(k).n} × ${jar[k]} (Rs. ${byId(k).p * jar[k]})`), `Total: Rs. ${tot}`, nm && `Name: ${nm}`, ar && `Area: ${ar}`, 'Please confirm the price, delivery and payment. Thank you!'].filter(Boolean).join('\n');
   const send = $('#send'), can = ids.length && S.open && S.whatsapp;
   send.href = can ? wa(msg) : '#cookies'; send.setAttribute('aria-disabled', String(!can)); send.style.opacity = can ? '' : '.5';
   save();
@@ -192,17 +205,49 @@ const sh = $('#sheet');
 const open = () => { sh.classList.add('on'); renderJar(); $('#close').focus(); }, close = () => { sh.classList.remove('on'); $('#jarbtn').focus(); };
 $('#jarbtn').addEventListener('click', open); $('#close').addEventListener('click', close); $('#scrim').addEventListener('click', close);
 addEventListener('keydown', e => { if (e.key === 'Escape' && sh.classList.contains('on')) close(); });
-$('#send').addEventListener('click', e => { if ($('#send').getAttribute('aria-disabled') === 'true') { e.preventDefault(); close(); location.hash = 'cookies'; } });
+$('#send').addEventListener('click', e => {
+  if ($('#send').getAttribute('aria-disabled') === 'true') { e.preventDefault(); close(); location.hash = 'cookies'; return; }
+  /* Record the order for the owner's order history and analytics. The server
+     recomputes prices, so this cannot be used to change what anything costs. */
+  const ids = Object.keys(jar).filter(k => jar[k] > 0 && byId(k));
+  if (SB && ids.every(k => UUID.test(k))) {
+    sbRpc('place_order', { p_items: ids.map(k => ({ id: k, qty: jar[k] })), p_name: txt($('#nm').value, MAX_FIELD), p_area: txt($('#ar').value, MAX_FIELD), p_ref: orderRef, p_source: refHost() }, true).catch(() => {});
+  }
+  const done = orderRef;
+  setTimeout(() => { jar = {}; orderRef = newRef(); renderJar(); const ty = $('#thanks'); ty.textContent = `Thank you! Your order ${done} is ready in WhatsApp. Tap send there and we'll confirm it.`; ty.hidden = false; }, 400);
+});
 
 const cta = $('#cta'); for (let i = 0; i < 14; i++) { const c = el('i', 'crumb'), s = 8 + Math.random() * 40; c.style.width = c.style.height = s + 'px'; c.style.left = Math.random() * 100 + '%'; c.style.top = Math.random() * 100 + '%'; c.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-20 - Math.random() * 30}px)` }], { duration: 2500 + Math.random() * 2500, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }); cta.prepend(c); }
 observe();
 
 /* ---------- load content ---------- */
-fetch('content/site.json', { cache: 'no-cache' })
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+function fromDb([st, pr, te]) {
+  const x = st && st[0] || {};
+  return {
+    whatsapp: x.whatsapp, orderingOpen: x.ordering_open, notice: x.notice,
+    heroImage: x.hero_image, storyImage: x.story_image, storyImage2: x.story_image2, whyImage: x.why_image,
+    products: (pr || []).map(p => ({ id: p.id, name: p.name, tagline: p.tagline, price: p.price, weight: p.weight, image: p.image, ingredients: p.ingredients, categories: p.categories, available: p.available })),
+    laddus: { show: x.laddus_show, title: x.laddus_title, text: x.laddus_text, image: x.laddus_image },
+    testimonials: (te || []).map(t => ({ quote: t.quote, from: t.from_label }))
+  };
+}
+const fromFile = () => fetch('content/site.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+const load = SB
+  ? Promise.all([sbGet('settings?select=*&id=eq.1'), sbGet('products?select=*&order=sort_order.asc,created_at.asc'), sbGet('testimonials?select=*&order=sort_order.asc,created_at.asc')]).then(fromDb).catch(fromFile)
+  : fromFile();
+load
   .then(d => { S = clean(d); P = S.products; renderContent(); })
   .catch(() => {
     S = { whatsapp: '', open: false, products: [], notes: [], imgs: {}, laddus: { show: false }, notice: '' };
     const g = $('#grid'); g.replaceChildren(el('p', 'empty', 'The cookie shelf could not load. Please refresh the page.'));
   });
+
+/* ---------- count the visit (no personal data) ---------- */
+if (SB) {
+  let vid = '';
+  try { vid = localStorage.getItem('kz-v') || ''; if (!vid) { const b = new Uint8Array(12); crypto.getRandomValues(b); vid = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem('kz-v', vid); } } catch (e) { vid = ''; }
+  const w = Math.min(screen.width, innerWidth), device = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : /iPad|Tablet/i.test(navigator.userAgent) || w < 1024 && 'ontouchend' in document ? 'tablet' : 'desktop';
+  let seen = false; try { seen = sessionStorage.getItem('kz-seen') === '1'; sessionStorage.setItem('kz-seen', '1'); } catch (e) { seen = false; }
+  if (!seen) sbRpc('log_view', { p_path: '/', p_ref: refHost(), p_device: device, p_visitor: vid }).catch(() => {});
+}
 })();

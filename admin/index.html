@@ -3,93 +3,288 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Owner login · Kidzy Nutri Bites</title>
+<title>Admin · Kidzy Nutri Bites</title>
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob: https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Ccircle cx=%2720%27 cy=%2720%27 r=%2718%27 fill=%27%23e3a75a%27/%3E%3Ccircle cx=%2714%27 cy=%2714%27 r=%273%27 fill=%27%235a3016%27/%3E%3Ccircle cx=%2723%27 cy=%2725%27 r=%273.2%27 fill=%27%235a3016%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#1d130c);--ink:light-dark(#3a2214,#fbefdc);--soft:light-dark(#7a5a44,#cdb69c);--card:light-dark(#fff,#2f2016);--line:light-dark(#efdcbf,#44301f)}
+:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#1d130c);--bg2:light-dark(#fbeacf,#2a1c12);--ink:light-dark(#3a2214,#fbefdc);--soft:light-dark(#7a5a44,#cdb69c);--card:light-dark(#fff,#2f2016);--line:light-dark(#efdcbf,#44301f);--leaf:light-dark(#4d7a22,#8fc25a);--leafd:#36591a;--jag:#ec8a23;--red:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100svh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;padding:20px}
-main{width:min(400px,100%)}
-.ck{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle at 30% 35%,#5a3016 0 6px,transparent 7px),radial-gradient(circle at 66% 30%,#5a3016 0 5px,transparent 6px),radial-gradient(circle at 55% 68%,#5a3016 0 7px,transparent 8px),#e3a75a;box-shadow:inset -9px -10px 0 #c9853d}
-h1{font:600 clamp(28px,6vw,36px)/1.1 Fredoka,sans-serif;margin:0 0 8px;text-align:center}
-.sub{color:var(--soft);margin:0 0 22px;text-align:center}
-section{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:24px}
-section[hidden]{display:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--jag);outline-offset:2px}
+[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:99px;border:0;background:var(--leaf);color:#fff;font-weight:800;cursor:pointer;text-decoration:none;box-shadow:0 4px 0 var(--leafd)}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.btn.warn{background:var(--red);box-shadow:none;color:#fff}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14px}
+.lnk{background:none;border:0;color:var(--soft);text-decoration:underline;font-weight:700;cursor:pointer;min-height:44px;padding:0 6px}
 label{display:block;font-weight:800;font-size:14px;margin:0 0 6px}
-input{width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:16px Nunito,sans-serif;margin-bottom:16px}
-button,a.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;padding:12px 20px;border-radius:99px;border:0;background:#4d7a22;color:#fff;font:800 16px Nunito,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 6px 0 #36591a}
-button.ln{background:none;box-shadow:none;color:var(--soft);min-height:44px;margin-top:10px;text-decoration:underline;font-weight:700}
-button:disabled{opacity:.6;cursor:wait}
-:focus-visible{outline:3px solid #ec8a23;outline-offset:3px}
-.err{color:#b3261e;font-weight:700;font-size:15px;min-height:1.4em;margin:-6px 0 12px}
-.ok{color:#36591a;font-weight:700}
-h2{font:600 22px Fredoka,sans-serif;margin:0 0 10px}
-p{margin:0 0 14px}
-code{display:block;padding:10px;border-radius:12px;background:var(--bg);font-size:13px;overflow-wrap:anywhere;margin-bottom:12px}
-small{display:block;margin-top:18px;color:var(--soft);text-align:center}
-small a{color:inherit}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=tel],select,textarea{width:100%;min-height:46px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:16px}
+textarea{min-height:90px;resize:vertical}
+.fld{margin-bottom:16px}.hint{font-size:13px;color:var(--soft);margin:-2px 0 8px}
+.err{color:var(--red);font-weight:700;font-size:15px;min-height:1.3em;margin:4px 0 10px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:20px}
+.tog{display:flex;align-items:center;gap:10px;font-weight:800;cursor:pointer;min-height:44px}
+.tog input{width:22px;height:22px;accent-color:var(--leaf)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+
+<style>
+.gate{min-height:100svh;display:grid;place-items:center;padding:20px}
+.gate main{width:min(400px,100%)}
+.ck{width:88px;height:88px;margin:0 auto 16px;border-radius:50%;background:radial-gradient(circle at 30% 35%,#5a3016 0 6px,transparent 7px),radial-gradient(circle at 66% 30%,#5a3016 0 5px,transparent 6px),radial-gradient(circle at 55% 68%,#5a3016 0 7px,transparent 8px),#e3a75a;box-shadow:inset -8px -9px 0 #c9853d}
+.gate h1{font-size:32px;text-align:center;margin-bottom:6px}
+.gate .sub{color:var(--soft);text-align:center;margin:0 0 20px}
+.gate .btn{width:100%}
+.gate small{display:block;text-align:center;margin-top:16px}.gate small a{color:var(--soft)}
+</style>
+<div class="gate" id="gate">
 <main>
   <div class="ck" aria-hidden="true"></div>
-  <h1>Kidzy owner login</h1>
-  <p class="sub" id="sub">Sign in to update prices, photos and stock.</p>
+  <h1>Kidzy admin</h1>
+  <p class="sub">Sign in to manage your shop.</p>
 
-  <section id="login">
-    <form id="lf" novalidate>
-      <label for="u">Username</label>
-      <input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-      <label for="p">Password</label>
-      <input id="p" type="password" autocomplete="current-password" required>
-      <p class="err" id="err" role="alert"></p>
-      <button id="go" type="submit">Sign in</button>
+  <section class="card" id="v-nc" hidden>
+    <h2 style="font-size:22px;margin-bottom:8px">Not connected yet</h2>
+    <p style="margin:0">The database isn't connected to this site yet. Your website team needs to add the Supabase project details in <b>assets/config.js</b>.</p>
+  </section>
+
+  <section class="card" id="v-login" hidden>
+    <form id="f-login" novalidate>
+      <div class="fld"><label for="lu">Username or email</label><input id="lu" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+      <div class="fld"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password"></div>
+      <p class="err" id="le" role="alert"></p>
+      <button class="btn" id="lb" type="submit">Sign in</button>
     </form>
-    <button class="ln" id="fp" type="button">Forgot password?</button>
+    <div style="text-align:center"><button class="lnk" id="to-forgot" type="button">Forgot password?</button></div>
   </section>
 
-  <section id="forgot" hidden>
-    <h2>Forgot your password?</h2>
-    <p>For your safety, passwords can only be reset by <b id="rc">your website team</b>. Message them and they will set a new one for you.</p>
-    <button class="ln" id="back" type="button">Back to sign in</button>
-  </section>
-
-  <section id="panel" hidden>
-    <h2>Welcome back</h2>
-    <p>Edit products, prices, photos, stock and the WhatsApp number in the admin panel. Changes show on the shop a minute or two after you save.</p>
-    <a class="b" href="https://app.pagescms.org" rel="noopener noreferrer">Open the admin panel</a>
-    <button class="ln" id="chg" type="button">Change username or password</button>
-    <button class="ln" id="out" type="button">Sign out</button>
-  </section>
-
-  <section id="change" hidden>
-    <h2>Change login</h2>
-    <form id="cf" novalidate>
-      <label for="nu">New username</label>
-      <input id="nu" autocomplete="username" autocapitalize="none" spellcheck="false">
-      <label for="np">New password (at least 10 characters)</label>
-      <input id="np" type="password" autocomplete="new-password">
-      <label for="np2">Type the new password again</label>
-      <input id="np2" type="password" autocomplete="new-password">
-      <p class="err" id="cerr" role="alert"></p>
-      <button type="submit">Create new login</button>
+  <section class="card" id="v-forgot" hidden>
+    <h2 style="font-size:22px;margin-bottom:8px">Reset your password</h2>
+    <p style="margin:0 0 14px;color:var(--soft)">Enter your username or email. We'll email you a link to set a new password.</p>
+    <form id="f-forgot" novalidate>
+      <div class="fld"><label for="fu">Username or email</label><input id="fu" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+      <p class="err" id="fe" role="alert"></p>
+      <button class="btn" id="fb" type="submit">Send reset link</button>
     </form>
-    <div id="cres" hidden>
-      <p class="ok">Almost done. In the admin panel, open <b>Admin login</b> and paste these two values, then save:</p>
-      <label>Username</label><code id="ru"></code>
-      <label>Password code</label><code id="rh"></code>
-      <p>The new login works on this page a minute or two after saving.</p>
-    </div>
-    <button class="ln" id="cback" type="button">Back</button>
+    <p id="fok" hidden style="font-weight:700;color:var(--leaf)">If that account exists, a reset link is on its way. Check the inbox and the spam folder.</p>
+    <p style="font-size:14px;color:var(--soft);margin:12px 0 0">No access to that email? Contact <b id="rc">your website team</b>.</p>
+    <div style="text-align:center"><button class="lnk" id="to-login" type="button">Back to sign in</button></div>
+  </section>
+
+  <section class="card" id="v-reset" hidden>
+    <h2 style="font-size:22px;margin-bottom:12px">Set a new password</h2>
+    <form id="f-reset" novalidate>
+      <div class="fld"><label for="rp">New password (at least 8 characters)</label><input id="rp" type="password" autocomplete="new-password"></div>
+      <div class="fld"><label for="rp2">Type it again</label><input id="rp2" type="password" autocomplete="new-password"></div>
+      <p class="err" id="re" role="alert"></p>
+      <button class="btn" id="rb" type="submit">Save new password</button>
+    </form>
   </section>
 
   <small><a href="../">Back to the shop</a></small>
 </main>
+</div>
+
+<style>
+#app{min-height:100svh}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:2px solid var(--line)}
+.top .in{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{font-size:22px}.top h1 b{color:var(--leaf);font-weight:600}
+.top .sp{flex:1}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:1240px;margin:0 auto;padding:0 16px 10px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;min-height:42px;padding:8px 16px;border-radius:99px;border:2px solid var(--line);background:var(--card);font-weight:800;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pane{max-width:1240px;margin:0 auto;padding:22px 16px 80px}
+.ph{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.ph h2{font-size:clamp(28px,4vw,38px)}.ph p{margin:6px 0 0;color:var(--soft)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:38px;padding:6px 14px;border-radius:99px;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:14px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;z-index:90;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+.toast.bad{background:var(--red);color:#fff}
+dialog{border:0;border-radius:20px;padding:24px;background:var(--card);color:var(--ink);width:min(420px,calc(100% - 32px))}
+dialog::backdrop{background:rgba(30,18,10,.55)}
+dialog h3{font-size:22px;margin-bottom:8px}dialog p{margin:0 0 18px;color:var(--soft)}
+dialog .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.empty{color:var(--soft);font-weight:700;text-align:center;padding:30px 10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.card h3{font-size:20px;margin-bottom:12px}
+</style>
+<div id="app" hidden>
+  <header class="top">
+    <div class="in">
+      <h1>Kidzy <b>admin</b></h1>
+      <span class="sp"></span>
+      <a class="btn ghost sm" href="../" target="_blank" rel="noopener noreferrer">View shop</a>
+      <button class="btn ghost sm" id="signout" type="button">Sign out</button>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Admin sections"></nav>
+  </header>
+
+  <style>
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:14px;margin-bottom:8px}
+  .kpi{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+  .kpi span{display:block;font-size:14px;font-weight:800;color:var(--soft)}
+  .kpi b{display:block;font:600 clamp(26px,3.4vw,34px)/1.1 Fredoka,sans-serif;margin:4px 0}
+  .kpi small{font-size:13px;font-weight:800}
+  .up{color:var(--leaf)}.down{color:var(--red)}.flat{color:var(--soft)}
+  .cols{display:flex;align-items:flex-end;gap:3px;height:170px;border-bottom:2px solid var(--line);padding-top:10px}
+  .cols div{flex:1;background:var(--leaf);border-radius:6px 6px 0 0;min-height:2px}
+  .cols div:hover{background:var(--jag)}
+  .axis{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);font-weight:700;margin-top:6px}
+  .bars{display:grid;gap:10px}
+  .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px;font-weight:700}
+  .bar i{grid-column:1/-1;height:10px;border-radius:6px;background:var(--bg2);overflow:hidden;display:block}
+  .bar i span{display:block;height:100%;background:var(--leaf);border-radius:6px}
+  .bar.top i span{background:var(--jag)}
+  .sugg{display:grid;gap:12px}
+  .sg{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+  .sg em{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:600 18px Fredoka;font-style:normal;color:#fff;background:var(--leaf)}
+  .sg.hi em{background:var(--jag)}
+  .sg h4{margin:2px 0 4px;font:600 18px/1.2 Fredoka,sans-serif}.sg p{margin:0;color:var(--soft);font-size:15px}
+  .note{font-size:13px;color:var(--soft);margin:14px 0 0}
+  </style>
+  <section class="pane" id="p-analytics" role="tabpanel" hidden>
+    <div class="ph"><div><h2>How the shop is doing</h2><p id="a-sub">Orders and visits for the selected period.</p></div><div class="chips" id="a-range"></div></div>
+    <div class="kpis" id="a-kpis"></div>
+    <h3 style="font-size:24px;margin:26px 0 12px">Ideas to grow sales</h3>
+    <div class="sugg" id="a-sugg"></div>
+    <p class="note">These ideas come from your own order and visit numbers. They are starting points to try, not guarantees.</p>
+    <div class="grid2" style="margin-top:22px">
+      <div class="card"><h3 id="a-trend-t">Sales by day</h3><div class="cols" id="a-trend"></div><div class="axis" id="a-trend-ax"></div></div>
+      <div class="card"><h3>Best sellers (jars)</h3><div class="bars" id="a-best"></div></div>
+      <div class="card"><h3>Busiest days</h3><div class="bars" id="a-dow"></div></div>
+      <div class="card"><h3>Busiest times</h3><div class="bars" id="a-hour"></div></div>
+      <div class="card"><h3>Top delivery areas</h3><div class="bars" id="a-area"></div></div>
+      <div class="card"><h3>Where visitors come from</h3><div class="bars" id="a-ref"></div></div>
+      <div class="card"><h3>Order status</h3><div class="bars" id="a-status"></div></div>
+      <div class="card"><h3>Devices</h3><div class="bars" id="a-dev"></div></div>
+    </div>
+    <p class="note">An order is recorded when a customer taps “Send order on WhatsApp”. Mark it Confirmed once they actually message you, and Cancelled if they don't, so these numbers stay accurate.</p>
+  </section>
+
+  <style>
+  .ol{display:grid;gap:12px}
+  .oc{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px}
+  .oc .hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .oc .hd b{font:600 20px Fredoka,sans-serif}.oc .hd span{color:var(--soft);font-size:14px;font-weight:700}
+  .oc ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+  .oc .rt{text-align:right}.oc .rt b{display:block;font:600 22px Fredoka,sans-serif}
+  .oc .who{font-size:14px;color:var(--soft);font-weight:700}
+  .oc .act{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .oc select{width:auto;min-height:40px}
+  .oc input{flex:1;min-width:160px;min-height:40px}
+  .st-new{border-left:8px solid var(--jag)}.st-confirmed{border-left:8px solid var(--leaf)}.st-delivered{border-left:8px solid #6d8f9e}.st-cancelled{border-left:8px solid #a8998b;opacity:.8}
+  .tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.tools input{flex:1;min-width:200px}
+  </style>
+  <section class="pane" id="p-orders" role="tabpanel" hidden>
+    <div class="ph"><div><h2>Orders</h2><p>Every order sent from the website, newest first.</p></div><button class="btn ghost sm" id="o-csv" type="button">Download CSV</button></div>
+    <div class="tools"><input id="o-q" type="text" placeholder="Search order no., name, area or cookie" aria-label="Search orders"><div class="chips" id="o-f"></div></div>
+    <div class="ol" id="o-list"></div>
+  </section>
+
+  <style>
+  .pl{display:grid;gap:12px}
+  .pc{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px}
+  .pc img,.pc .noimg{width:72px;height:72px;border-radius:14px;object-fit:cover;background:var(--bg2);display:block}
+  .pc b{font:600 18px/1.2 Fredoka,sans-serif;display:block}.pc small{color:var(--soft);font-weight:700}
+  .pc .bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .pc .out{color:var(--red);font-weight:800}
+  .ib{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--bg);cursor:pointer;font-weight:800}
+  .ib:disabled{opacity:.35;cursor:default}
+  @media(max-width:620px){.pc{grid-template-columns:60px minmax(0,1fr)}.pc img,.pc .noimg{width:60px;height:60px}.pc .bt{grid-column:1/-1;justify-content:flex-start}}
+  .ed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px}
+  .ed .full{grid-column:1/-1}
+  @media(max-width:620px){.ed{grid-template-columns:1fr}}
+  .imgf{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .imgf img,.imgf .noimg{width:120px;height:90px;border-radius:14px;object-fit:cover;background:var(--bg2);border:2px solid var(--line);display:block}
+  .cats{display:flex;gap:4px 16px;flex-wrap:wrap}
+  .formbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  </style>
+  <section class="pane" id="p-products" role="tabpanel" hidden>
+    <div class="ph"><div><h2>Cookies</h2><p>Change prices, photos and stock. Changes show on the shop straight away.</p></div><button class="btn" id="pr-add" type="button">Add a cookie</button></div>
+    <form class="card" id="pr-form" hidden novalidate style="margin-bottom:18px">
+      <h3 id="pr-ft" style="font-size:24px;margin-bottom:16px">Edit cookie</h3>
+      <div class="ed">
+        <div class="fld"><label for="pf-name">Name</label><input id="pf-name" type="text" maxlength="80"></div>
+        <div class="fld"><label for="pf-price">Price in rupees</label><input id="pf-price" type="number" min="1" max="100000" inputmode="numeric"></div>
+        <div class="fld"><label for="pf-tag">Short line under the name</label><input id="pf-tag" type="text" maxlength="120"></div>
+        <div class="fld"><label for="pf-w">Pack size</label><input id="pf-w" type="text" maxlength="40"></div>
+        <div class="fld full"><label for="pf-ing">Ingredients</label><p class="hint">Separate with commas, e.g. Oats, Milk, Jaggery, Ghee</p><input id="pf-ing" type="text" maxlength="500"></div>
+        <div class="fld full"><span style="display:block;font-weight:800;font-size:14px;margin-bottom:6px">Filters it appears under</span><div class="cats" id="pf-cats"></div></div>
+        <div class="fld full"><span style="display:block;font-weight:800;font-size:14px;margin-bottom:6px">Photo</span><div class="imgf"><img id="pf-img" alt="" hidden><span class="noimg" id="pf-noimg"></span><div><label for="pf-file" style="font-weight:700">Choose a new photo</label><input id="pf-file" type="file" accept="image/jpeg,image/png,image/webp"><p class="hint" style="margin-top:6px">JPG, PNG or WebP. It's resized automatically.</p></div></div></div>
+        <label class="tog full"><input id="pf-av" type="checkbox"> In stock</label>
+      </div>
+      <p class="err" id="pf-err" role="alert"></p>
+      <div class="formbar"><button class="btn" id="pf-save" type="submit">Save cookie</button><button class="btn ghost" id="pf-cancel" type="button">Cancel</button></div>
+    </form>
+    <div class="pl" id="pr-list"></div>
+  </section>
+
+  <section class="pane" id="p-site" role="tabpanel" hidden>
+    <div class="ph"><div><h2>Shop settings</h2><p>WhatsApp number, notices, the laddu section and the main photos.</p></div></div>
+    <form class="card" id="s-form" novalidate>
+      <div class="ed">
+        <div class="fld"><label for="s-wa">WhatsApp number for orders</label><p class="hint">Country code + number, digits only. Example: 919022683699</p><input id="s-wa" type="tel" inputmode="numeric" maxlength="15"></div>
+        <div class="fld"><span style="display:block;font-weight:800;font-size:14px;margin-bottom:6px">Orders</span><label class="tog"><input id="s-open" type="checkbox"> Taking orders right now</label><p class="hint">Turn off for holidays. Customers can still browse.</p></div>
+        <div class="fld full"><label for="s-notice">Notice banner (optional)</label><p class="hint">Shown at the top of the shop, e.g. Orders placed today ship on Monday. Leave empty to hide.</p><input id="s-notice" type="text" maxlength="160"></div>
+        <div class="fld full"><h3 style="font-size:20px;margin:8px 0 10px">Laddu section</h3><label class="tog"><input id="s-lshow" type="checkbox"> Show the laddu section</label></div>
+        <div class="fld"><label for="s-lt">Heading</label><input id="s-lt" type="text" maxlength="80"></div>
+        <div class="fld"><label for="s-lx">Text</label><textarea id="s-lx" maxlength="400"></textarea></div>
+        <div class="fld full"><h3 style="font-size:20px;margin:8px 0 10px">Photos</h3><p class="hint">Choose a photo to replace it. It's saved when you press Save settings.</p><div class="grid2" id="s-imgs"></div></div>
+        <div class="fld full"><label for="s-rc">Who to contact for a forgotten password</label><input id="s-rc" type="text" maxlength="80"></div>
+      </div>
+      <p class="err" id="s-err" role="alert"></p>
+      <button class="btn" id="s-save" type="submit">Save settings</button>
+    </form>
+  </section>
+
+  <style>
+  .rvl{display:grid;gap:12px}
+  .rc{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
+  .rc .bt{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  </style>
+  <section class="pane" id="p-reviews" role="tabpanel" hidden>
+    <div class="ph"><div><h2>Parent reviews</h2><p>Only add real messages, and don't show full names without permission.</p></div><button class="btn" id="r-add" type="button">Add a review</button></div>
+    <div class="rvl" id="r-list"></div>
+  </section>
+
+  <section class="pane" id="p-account" role="tabpanel" hidden>
+    <div class="ph"><div><h2>Your account</h2><p id="ac-who"></p></div></div>
+    <div class="grid2">
+      <form class="card" id="ac-pw" novalidate>
+        <h3>Change password</h3>
+        <div class="fld"><label for="ac-p1">New password (at least 8 characters)</label><input id="ac-p1" type="password" autocomplete="new-password"></div>
+        <div class="fld"><label for="ac-p2">Type it again</label><input id="ac-p2" type="password" autocomplete="new-password"></div>
+        <p class="err" id="ac-pe" role="alert"></p>
+        <button class="btn" type="submit">Save password</button>
+      </form>
+      <form class="card" id="ac-em" novalidate>
+        <h3>Change login email</h3>
+        <p class="hint" style="margin:0 0 12px">Used for signing in and for password reset links. A confirmation link is sent to the new address.</p>
+        <div class="fld"><label for="ac-e">New email</label><input id="ac-e" type="email" autocomplete="email"></div>
+        <p class="err" id="ac-ee" role="alert"></p>
+        <button class="btn" type="submit">Change email</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<dialog id="dlg"><h3 id="dlg-t"></h3><p id="dlg-m"></p><div class="row"><button class="btn ghost" id="dlg-no" type="button">Cancel</button><button class="btn warn" id="dlg-yes" type="button">Delete</button></div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="../assets/config.js"></script>
+<script src="../vendor/supabase-js-2.120.0.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

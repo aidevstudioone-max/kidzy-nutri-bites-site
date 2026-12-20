@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kidzy Nutri Bites</title>
 <meta name="claude:search" content="An animated website for Kidzy Nutri Bites, a home bakery making millet, oats and dry-fruit cookies sweetened with jaggery and baked in desi ghee. Visitors browse eight cookies with ingredients and prices, fill a virtual cookie jar and send the order on WhatsApp. Warm cream, leaf green and cocoa brown, with floating ingredients, scroll reveals and real product photos. A bakery storefront and order page.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.supabase.co; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Ccircle cx=%2720%27 cy=%2720%27 r=%2718%27 fill=%27%23e3a75a%27/%3E%3Ccircle cx=%2714%27 cy=%2714%27 r=%273%27 fill=%27%235a3016%27/%3E%3Ccircle cx=%2725%27 cy=%2712%27 r=%272.4%27 fill=%27%235a3016%27/%3E%3Ccircle cx=%2723%27 cy=%2725%27 r=%273.2%27 fill=%27%235a3016%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -64,6 +64,7 @@ nav .btn{min-height:44px;padding:8px 18px}
 <style>
 #notice{position:fixed;top:72px;left:0;right:0;z-index:39;background:var(--jag);color:#2a1408;text-align:center;font-weight:800;padding:10px 16px;font-size:15px}
 #notice[hidden]{display:none}
+#thanks{background:#e8f5dc;color:#2c4a12;border-radius:14px;padding:12px;font-weight:700;font-size:14px;margin:0}#thanks[hidden]{display:none}
 #closed{background:#fff3e0;color:#7a3b00;border-radius:14px;padding:12px;font-weight:700;font-size:14px;margin:0}
 </style>
 <div id="notice" role="status" hidden></div>
@@ -319,11 +320,13 @@ footer p{margin:6px 0 0;opacity:.75;font-size:15px}
   <div class="tot"><span>Total</span><span id="tt">Rs. 0</span></div>
   <div><label for="nm">Your name (optional)</label><input id="nm" autocomplete="name"></div>
   <div><label for="ar">Delivery area (optional)</label><input id="ar" autocomplete="address-level2"></div>
+  <p id="thanks" role="status" hidden></p>
   <p id="closed" hidden>We are not taking orders right now. Please check back soon!</p>
   <a class="btn wa" id="send" target="_blank" rel="noopener noreferrer" href="#" style="justify-content:center">Send order on WhatsApp</a>
   <p class="note">This opens WhatsApp with your order typed in. We confirm prices, delivery and payment with you there. WhatsApp: <span class="phn"></span></p>
 </div></div>
 
+<script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>
