@@ -1,0 +1,125 @@
+# Pages CMS admin panel for Kidzy Nutri Bites.
+# The owner edits everything below at https://app.pagescms.org (email login).
+# Each save updates content/site.json in this repository, and the live site
+# reads that file, so changes show up after GitHub Pages redeploys.
+
+media:
+  - name: photos
+    label: Photos
+    input: images
+    output: images
+    extensions: [jpg, jpeg, png, webp]
+    maxsize: 2MB
+    rename: safe
+
+content:
+  - name: shop
+    label: Shop, products and prices
+    type: file
+    path: content/site.json
+    fields:
+      - name: whatsapp
+        label: WhatsApp number for orders
+        description: Country code and number, digits only. Example **919022683699** for +91 90226 83699.
+        type: string
+        required: true
+      - name: orderingOpen
+        label: Taking orders right now
+        description: Turn off to pause orders (for holidays). Customers can still browse.
+        type: boolean
+        default: true
+      - name: notice
+        label: Notice banner
+        description: Optional short message shown at the top, e.g. *Orders placed today ship on Monday*. Leave empty to hide.
+        type: string
+
+      - name: products
+        label: Cookies
+        type: object
+        list: true
+        fields:
+          - name: name
+            label: Name
+            type: string
+            required: true
+          - name: tagline
+            label: Short line under the name
+            type: string
+          - name: price
+            label: Price in rupees
+            type: number
+            required: true
+            options:
+              min: 1
+              max: 100000
+          - name: weight
+            label: Pack size
+            type: string
+          - name: image
+            label: Photo
+            description: Square or 4:3 photo, under 2 MB.
+            type: image
+          - name: ingredients
+            label: Ingredients
+            type: string
+            list: true
+          - name: categories
+            label: Filters it appears under
+            type: select
+            options:
+              multiple: true
+              values:
+                - {value: millet, label: Millet}
+                - {value: oats, label: Oats}
+                - {value: choco, label: Chocolatey}
+                - {value: classic, label: Classic}
+          - name: available
+            label: In stock
+            description: Turn off to show it as sold out.
+            type: boolean
+            default: true
+
+      - name: laddus
+        label: Laddu section
+        type: object
+        fields:
+          - name: show
+            label: Show this section
+            type: boolean
+            default: true
+          - name: title
+            label: Heading
+            type: string
+          - name: text
+            label: Text
+            type: text
+          - name: image
+            label: Photo
+            type: image
+
+      - name: testimonials
+        label: Parent reviews
+        type: object
+        list: true
+        fields:
+          - name: quote
+            label: What they said
+            type: text
+            required: true
+          - name: from
+            label: Shown as
+            description: Don't use full names without permission, e.g. *A mom, on WhatsApp*.
+            type: string
+
+      - name: heroImage
+        label: Top banner photo
+        type: image
+      - name: storyImage
+        label: Our story photo
+        type: image
+      - name: storyImage2
+        label: Our story small photo
+        type: image
+      - name: whyImage
+        label: Why parents choose us photo
+        type: image

@@ -1,0 +1,104 @@
+{
+  "whatsapp": "919022683699",
+  "orderingOpen": true,
+  "notice": "",
+  "heroImage": "images/twins.webp",
+  "storyImage": "images/plate.webp",
+  "storyImage2": "images/laddu.webp",
+  "whyImage": "images/momkid.webp",
+  "products": [
+    {
+      "name": "Oats Dryfruits Cookies",
+      "tagline": "Wholesome goodness in every bite",
+      "price": 270,
+      "weight": "250 g · 750 ml jar",
+      "image": "images/oats-dryfruits.webp",
+      "ingredients": ["Oats", "Milk", "Almonds", "Cashews", "Jaggery", "Ghee"],
+      "categories": ["oats"],
+      "available": true
+    },
+    {
+      "name": "Ragi Cookies",
+      "tagline": "Made with pure ghee",
+      "price": 270,
+      "weight": "250 g · 750 ml jar",
+      "image": "images/ragi.webp",
+      "ingredients": ["Ragi", "Wheat / oats", "Milk", "Almond", "Cashews", "Cocoa powder", "Jaggery", "Ghee"],
+      "categories": ["millet", "choco"],
+      "available": true
+    },
+    {
+      "name": "Oats Cashew Cookies",
+      "tagline": "Crunchy by nature, healthy by choice",
+      "price": 270,
+      "weight": "250 g · 750 ml jar",
+      "image": "images/oats-cashew.webp",
+      "ingredients": ["Oats", "Cashews", "Milk", "Gram flour", "Jaggery", "Ghee"],
+      "categories": ["oats"],
+      "available": true
+    },
+    {
+      "name": "Jowar Dryfruits Cookies",
+      "tagline": "Artisan baked",
+      "price": 270,
+      "weight": "250 g · 750 ml jar",
+      "image": "images/jowar.webp",
+      "ingredients": ["Jowar", "Suji", "Milk", "Almond", "Pista", "Cardamom", "Jaggery", "Ghee"],
+      "categories": ["millet"],
+      "available": true
+    },
+    {
+      "name": "Sooji Aata Cookies",
+      "tagline": "All natural",
+      "price": 270,
+      "weight": "250 g · 750 ml jar",
+      "image": "images/sooji.webp",
+      "ingredients": ["Wheat", "Suji", "Milk", "Sesame seeds", "Jaggery", "Ghee"],
+      "categories": ["classic"],
+      "available": true
+    },
+    {
+      "name": "Rajgira Coconut Dryfruits Cookies",
+      "tagline": "Amaranth goodness with coconut",
+      "price": 290,
+      "weight": "250 g · 750 ml jar",
+      "image": "images/rajgira.webp",
+      "ingredients": ["Rajgira", "Coconut", "Cashews", "Almond", "Milk", "Jaggery", "Ghee"],
+      "categories": ["millet"],
+      "available": true
+    },
+    {
+      "name": "Oats Coconut Dryfruits Cookies",
+      "tagline": "Golden, crisp and nutty",
+      "price": 270,
+      "weight": "250 g · 750 ml jar",
+      "image": "images/oats-coconut.webp",
+      "ingredients": ["Oats", "Coconut", "Almonds", "Cashews", "Seeds", "Jaggery", "Ghee"],
+      "categories": ["oats"],
+      "available": true
+    },
+    {
+      "name": "Oats Choco Chip Cookies",
+      "tagline": "The one kids ask for first",
+      "price": 290,
+      "weight": "250 g · 750 ml jar",
+      "image": "images/choco.webp",
+      "ingredients": ["Oats", "Choco chips", "Milk", "Gram flour", "Jaggery", "Ghee"],
+      "categories": ["oats", "choco"],
+      "available": true
+    }
+  ],
+  "laddus": {
+    "show": true,
+    "title": "Laddus, nature's powerball.",
+    "text": "Dry fruits, seeds, dates and desi ghee rolled by hand. Ask us what's fresh this week.",
+    "image": "images/laddu.webp"
+  },
+  "testimonials": [
+    { "quote": "Parcel received ho gya. Packaging bhut achi hai. Taste bhut bhut acha h.", "from": "A parent, on Instagram" },
+    { "quote": "Maine abhi taste ki aur baby ne bhi. Boht hi jyada tasty cookies hain aur totally fresh. Thanks a lot ❤️ My baby is asking for cookie again and again.", "from": "A mom, on Instagram" },
+    { "quote": "I receive my parcel, I test sample cookies, it was amazing 👌 Thank you.", "from": "A customer, on Instagram" },
+    { "quote": "Cookies bhut tasty h. Mne ragi cookies order kiye hai… and that was superb. Bhut jyda soft hai and healthy b.", "from": "A mom, on WhatsApp" },
+    { "quote": "Raagi cookies are one of the healthiest and tasty biscuits I have ever taken. Not only me, all my family members are in love with your product. Even my 2 year old niece liked it so much that he didn't ask about the cookies he used to eat. Great product.", "from": "A customer, on WhatsApp" }
+  ]
+}
