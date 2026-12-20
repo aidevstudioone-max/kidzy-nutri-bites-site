@@ -8,6 +8,7 @@
 const $ = id => document.getElementById(id);
 const CFG = window.KIDZY_CONFIG || {};
 const OK = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(CFG.supabaseUrl || '') && /^(sb_publishable_[\w-]+|ey[\w-]+\.[\w-]+\.[\w-]+)$/.test(CFG.publishableKey || '') && window.supabase;
+const DEMO = !OK && window.KIDZY_DEMO ? window.KIDZY_DEMO : null;
 const PHOTO_BASE = OK ? CFG.supabaseUrl + '/storage/v1/object/public/photos/' : '';
 const CATS = [['millet', 'Millet'], ['oats', 'Oats'], ['choco', 'Chocolatey'], ['classic', 'Classic']];
 const STATUSES = [['new', 'New'], ['confirmed', 'Confirmed'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled']];
@@ -24,8 +25,9 @@ function h(tag, attrs, ...kids) {
   for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
   return e;
 }
+const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const rs = n => 'Rs. ' + Math.round(n).toLocaleString('en-IN');
-const imgUrl = v => !v ? '' : v.startsWith(PHOTO_BASE) && PHOTO_BASE ? v : /^images\/[\w\-. ]+\.(webp|jpe?g|png)$/i.test(v) ? '../' + v : '';
+const imgUrl = v => !v ? '' : DEMO && v.startsWith('blob:') ? v : v.startsWith(PHOTO_BASE) && PHOTO_BASE ? v : /^images\/[\w\-. ]+\.(webp|jpe?g|png)$/i.test(v) ? '../' + v : '';
 let toastT;
 const toast = (msg, bad) => { const t = $('toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); };
 const confirmBox = (title, msg, yes = 'Delete') => new Promise(res => {
@@ -43,18 +45,20 @@ const friendly = e => {
   if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Could not reach the server. Check your internet connection.';
   if (/whatsapp_check/.test(m)) return 'WhatsApp number must be 10 to 15 digits, with country code.';
   if (/violates|permission|not_allowed|JWT/i.test(m)) return 'You are not allowed to do that. Try signing out and in again.';
+  if (/demo_mode/.test(m)) return 'Password and email changes start working once the database is connected.';
   if (/should be different|same_password/i.test(m)) return 'The new password must be different from the old one.';
   if (/weak|at least/i.test(m)) return 'That password is too weak. Use at least 8 characters.';
   return 'Something went wrong. Please try again.';
 };
-const toEmail = v => { const s = v.trim().toLowerCase(); if (s.includes('@')) return s; const map = CFG.usernames || {}; const k = Object.keys(map).find(x => x.toLowerCase() === s); return k ? String(map[k]).trim() : ''; };
+const toEmail = v => { const s = v.trim().toLowerCase(); if (DEMO) return s; if (s.includes('@')) return s; const map = CFG.usernames || {}; const k = Object.keys(map).find(x => x.toLowerCase() === s); return k ? String(map[k]).trim() : ''; };
 
 /* ---------- gate views ---------- */
 const gateViews = ['v-nc', 'v-login', 'v-forgot', 'v-reset'];
 const gate = v => { $('app').hidden = true; $('gate').hidden = false; gateViews.forEach(x => $(x).hidden = x !== v); };
-if (!OK) { gate('v-nc'); return; }
+if (!OK && !DEMO) { gate('v-nc'); return; }
+if (DEMO) document.querySelectorAll('.demo').forEach(e => e.hidden = false);
 
-const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.publishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
+const sb = DEMO ? DEMO.client : window.supabase.createClient(CFG.supabaseUrl, CFG.publishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
 let recovering = /type=recovery/.test(location.hash);
 
 $('to-forgot').addEventListener('click', () => { $('fu').value = $('lu').value; $('fe').textContent = ''; $('fok').hidden = true; $('f-forgot').hidden = false; gate('v-forgot'); $('fu').focus(); });
@@ -80,6 +84,7 @@ $('f-forgot').addEventListener('submit', e => {
     $('fe').textContent = '';
     const email = toEmail($('fu').value);
     if (!$('fu').value.trim()) { $('fe').textContent = 'Enter your username or email.'; return; }
+    if (DEMO) { $('fe').textContent = 'Reset emails start working once the database is connected. For now, ask your website team.'; return; }
     if (email) {
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
       if (error && /rate limit|too many/i.test(error.message)) { $('fe').textContent = friendly(error); return; }
@@ -167,7 +172,8 @@ const barList = (box, rows, fmt = v => v, max) => {
   box.replaceChildren();
   if (!rows.length) { box.append(h('p', { class: 'empty', style: 'padding:10px' }, 'No data yet')); return; }
   const m = max || Math.max(...rows.map(r => r[1]), 1);
-  rows.forEach(([k, v], i) => box.append(h('div', { class: 'bar' + (i === 0 ? ' top' : '') }, h('span', {}, k), h('span', {}, fmt(v)), h('i', {}, h('span', { style: `width:${Math.max(2, v / m * 100)}%` })))));
+  const top = Math.max(...rows.map(r => r[1]));
+  rows.forEach(([k, v]) => box.append(h('div', { class: 'bar' + (v === top && v > 0 ? ' top' : '') }, h('span', {}, k), h('span', {}, fmt(v)), h('i', {}, h('span', { style: `width:${Math.max(2, v / m * 100)}%` })))));
 };
 const count = (arr, fn) => { const m = new Map(); arr.forEach(x => { const [k, v] = fn(x); if (k == null) return; m.set(k, (m.get(k) || 0) + v); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
 const dayKey = d => new Date(d).toLocaleDateString('en-CA', IST);
@@ -205,18 +211,18 @@ function renderAnalytics() {
   /* breakdowns */
   const lines = cur.flatMap(o => (o.items || []).map(it => it));
   const best = count(lines, it => [it.name, it.qty]);
-  barList($('a-best'), best.slice(0, 8), v => v + ' jars');
+  barList($('a-best'), best.slice(0, 8), v => pl(v, 'jar'));
   const dows = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const dowOf = o => new Date(new Date(o.created_at).toLocaleString('en-US', IST)).getDay();
   const hourOf = o => new Date(new Date(o.created_at).toLocaleString('en-US', IST)).getHours();
   const dow = dows.map((d, i) => [d, cur.filter(o => dowOf(o) === i).length]);
-  barList($('a-dow'), cur.length ? dow : [], v => v + ' orders');
+  barList($('a-dow'), cur.length ? dow : [], v => pl(v, 'order'));
   const slots = [['Morning (6–12)', 6, 12], ['Afternoon (12–4)', 12, 16], ['Evening (4–8)', 16, 20], ['Night (8–12)', 20, 24], ['Late night (12–6)', 0, 6]];
-  barList($('a-hour'), cur.length ? slots.map(([l, a, b]) => [l, cur.filter(o => { const x = hourOf(o); return x >= a && x < b; }).length]) : [], v => v + ' orders');
-  barList($('a-area'), count(cur.filter(o => o.area), o => [o.area.trim().replace(/\b\w/g, c => c.toUpperCase()), 1]).slice(0, 8), v => v + ' orders');
-  barList($('a-ref'), (st.by_ref || []).map(r => [r.k === 'direct' ? 'Direct / WhatsApp / typed link' : r.k, r.n]), v => v + ' visits');
-  barList($('a-status'), cur.length || inRange.length ? STATUSES.map(([s, l]) => [l, inRange.filter(o => o.status === s).length]) : [], v => v + ' orders');
-  barList($('a-dev'), (st.by_device || []).map(r => [r.k[0].toUpperCase() + r.k.slice(1), r.n]), v => v + ' visits');
+  barList($('a-hour'), cur.length ? slots.map(([l, a, b]) => [l, cur.filter(o => { const x = hourOf(o); return x >= a && x < b; }).length]) : [], v => pl(v, 'order'));
+  barList($('a-area'), count(cur.filter(o => o.area), o => [o.area.trim().replace(/\b\w/g, c => c.toUpperCase()), 1]).slice(0, 8), v => pl(v, 'order'));
+  barList($('a-ref'), (st.by_ref || []).map(r => [r.k === 'direct' ? 'Direct / WhatsApp / typed link' : r.k, r.n]), v => pl(v, 'visit'));
+  barList($('a-status'), cur.length || inRange.length ? STATUSES.map(([s, l]) => [l, inRange.filter(o => o.status === s).length]) : [], v => pl(v, 'order'));
+  barList($('a-dev'), (st.by_device || []).map(r => [r.k[0].toUpperCase() + r.k.slice(1), r.n]), v => pl(v, 'visit'));
 
   /* ideas */
   const S = [];
@@ -313,6 +319,7 @@ $('o-csv').addEventListener('click', () => {
 async function uploadPhoto(file, prefix) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Please choose a JPG, PNG or WebP photo.');
   if (file.size > 25 * 1024 * 1024) throw new Error('That photo is too large (over 25 MB).');
+  if (DEMO) return URL.createObjectURL(file);
   const bmp = await createImageBitmap(file);
   const sc = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);

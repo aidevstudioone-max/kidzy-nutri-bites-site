@@ -1,0 +1,109 @@
+/* Kidzy Nutri Bites — DEMO MODE for the admin panel.
+   Used only while assets/config.js has no Supabase project. It imitates the
+   database with made-up sample data that lives in this browser tab:
+   nothing is saved, nothing reaches the shop, and reloading resets it.
+   Once Supabase is connected this file is ignored. */
+(() => {
+'use strict';
+const DEMO_USER = 'admin', DEMO_PASS_SHA256 = '5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5'; // demo password: 12345
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+/* seeded random numbers, so the sample looks the same on every visit */
+let seed = 20261220;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+const pick = (arr, w) => { let t = w.reduce((a, b) => a + b, 0) * rnd(); for (let i = 0; i < arr.length; i++) { t -= w[i]; if (t <= 0) return arr[i]; } return arr[arr.length - 1]; };
+
+const DB = { products: [], settings: [], testimonials: [], orders: [] };
+const ready = fetch('../content/site.json', { cache: 'no-cache' }).then(r => r.json()).then(site => {
+  DB.products = site.products.map((p, i) => ({ id: '00000000-0000-4000-8000-' + String(i + 1).padStart(12, '0'), name: p.name, tagline: p.tagline, price: p.price, weight: p.weight, image: p.image, ingredients: p.ingredients, categories: p.categories, available: p.available !== false, sort_order: i + 1, created_at: new Date().toISOString() }));
+  DB.settings = [{ id: 1, whatsapp: site.whatsapp, ordering_open: true, notice: '', hero_image: site.heroImage, story_image: site.storyImage, story_image2: site.storyImage2, why_image: site.whyImage, laddus_show: true, laddus_title: site.laddus.title, laddus_text: site.laddus.text, laddus_image: site.laddus.image, reset_contact: 'Thikaana, your website team' }];
+  DB.testimonials = site.testimonials.map((t, i) => ({ id: 't' + i, quote: t.quote, from_label: t.from, sort_order: i + 1 }));
+
+  /* ~200 days of sample orders, growing over time */
+  const now = Date.now(), DAY = 864e5;
+  const popular = [8, 7, 5, 5, 3, 6, 4, 12]; // relative popularity per cookie
+  const areas = ['Sample area A', 'Sample area B', 'Sample area C', 'Sample area D', 'Sample area E', 'Sample area F'];
+  const areaW = [30, 18, 14, 10, 8, 5];
+  const dowW = [1.6, 0.8, 0.8, 0.9, 1, 1.2, 1.5];             // Sun..Sat
+  const hourW = { 7: 2, 8: 3, 9: 3, 10: 2, 11: 2, 12: 1, 13: 2, 14: 2, 15: 2, 16: 3, 17: 4, 18: 5, 19: 6, 20: 6, 21: 5, 22: 3, 23: 1 };
+  const hours = Object.keys(hourW).map(Number), hw = Object.values(hourW);
+  let id = 1; const areaOf = {};
+  for (let d = 200; d >= 0; d--) {
+    const day = new Date(now - d * DAY), growth = 0.35 + (200 - d) / 200 * 1.1;
+    let n = Math.floor(growth * dowW[day.getDay()] * (0.6 + rnd() * 0.9));
+    if (d === 0) n = Math.min(n, 2);
+    for (let k = 0; k < n; k++) {
+      const lines = new Map(), count = pick([1, 2, 3, 4], [45, 32, 16, 7]);
+      for (let j = 0; j < count; j++) { const p = pick(DB.products, popular); lines.set(p.id, (lines.get(p.id) || 0) + 1); }
+      const items = [...lines].map(([pid, qty]) => { const p = DB.products.find(x => x.id === pid); return { id: pid, name: p.name, price: p.price, qty }; });
+      const t = new Date(day); t.setHours(pick(hours, hw), Math.floor(rnd() * 60), 0, 0);
+      if (t.getTime() > now) t.setTime(now - Math.floor(rnd() * 3600e3));
+      const age = (now - t) / DAY;
+      const status = age < 1 ? (rnd() < .7 ? 'new' : 'confirmed') : age < 3 ? pick(['confirmed', 'delivered', 'cancelled'], [5, 4, 1]) : pick(['delivered', 'cancelled'], [11, 1]);
+      const who = 1 + Math.floor(Math.pow(rnd(), 1.6) * 60);
+      DB.orders.push({ id: id++, ref: 'KZ-D' + String(1000 + id), created_at: t.toISOString(), items,
+        item_count: items.reduce((a, b) => a + b.qty, 0), total: items.reduce((a, b) => a + b.qty * b.price, 0),
+        customer_name: rnd() < .8 ? 'Sample parent ' + who : '', area: rnd() < .85 ? (areaOf[who] ||= pick(areas, areaW)) : '',
+        status, notes: '', source: pick(['instagram.com', '', 'google.com', 'facebook.com'], [45, 38, 12, 5]) });
+    }
+  }
+  DB.orders.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+});
+
+function viewStats(days) {
+  const since = Date.now() - days * 864e5;
+  const orders = DB.orders.filter(o => new Date(o.created_at) >= since);
+  const visitors = Math.round(orders.length * 16.5), views = Math.round(visitors * 1.35);
+  const byDay = new Map(); orders.forEach(o => { const k = o.created_at.slice(0, 10); byDay.set(k, (byDay.get(k) || 0) + 17); });
+  return { views, visitors,
+    by_day: [...byDay].sort().map(([d, n]) => ({ d, n })),
+    by_ref: [{ k: 'l.instagram.com', n: Math.round(views * .46) }, { k: 'direct', n: Math.round(views * .36) }, { k: 'google.com', n: Math.round(views * .12) }, { k: 'facebook.com', n: Math.round(views * .06) }],
+    by_device: [{ k: 'mobile', n: Math.round(views * .84) }, { k: 'desktop', n: Math.round(views * .12) }, { k: 'tablet', n: Math.round(views * .04) }] };
+}
+
+let session = null;
+try { session = JSON.parse(sessionStorage.getItem('kz-demo-session') || 'null'); } catch (e) { session = null; }
+const keep = () => { try { sessionStorage.setItem('kz-demo-session', JSON.stringify(session)); } catch (e) { /* ignore */ } };
+const copy = v => JSON.parse(JSON.stringify(v));
+
+function query(table) {
+  const filters = []; let op = 'select', payload = null, single = false, range = null;
+  const b = {
+    select() { return b; }, order() { return b; },
+    range(a, z) { range = [a, z]; return b; }, eq(k, v) { filters.push([k, v]); return b; }, single() { single = true; return b; },
+    update(p) { op = 'update'; payload = p; return b; }, insert(p) { op = 'insert'; payload = p; return b; }, delete() { op = 'delete'; return b; },
+    then(res, rej) {
+      return ready.then(() => {
+        if (!session) return { data: null, error: { message: 'not_allowed' } };
+        let rows = DB[table].filter(x => filters.every(([k, v]) => String(x[k]) === String(v)));
+        if (op === 'update') rows.forEach(x => Object.assign(x, copy(payload)));
+        if (op === 'insert') { const n = Object.assign({ id: 'demo-' + Math.random().toString(36).slice(2), sort_order: 0, available: true, ingredients: [], categories: [], created_at: new Date().toISOString() }, copy(payload)); DB[table].push(n); rows = [n]; }
+        if (op === 'delete') { DB[table] = DB[table].filter(x => !rows.includes(x)); }
+        if (range) rows = rows.slice(range[0], range[1] + 1);
+        return { data: single ? copy(rows[0] || null) : copy(rows), error: null };
+      }).then(res, rej);
+    }
+  };
+  return b;
+}
+
+window.KIDZY_DEMO = {
+  client: {
+    auth: {
+      getSession: async () => ({ data: { session } }),
+      onAuthStateChange() {},
+      signOut: async () => { session = null; keep(); },
+      signInWithPassword: async ({ email, password }) => {
+        await new Promise(r => setTimeout(r, 400));
+        if (String(email).trim().toLowerCase() === DEMO_USER && await sha(password) === DEMO_PASS_SHA256) { session = { user: { email: 'admin (demo)' } }; keep(); return { error: null }; }
+        return { error: { message: 'Invalid login credentials' } };
+      },
+      resetPasswordForEmail: async () => ({ error: null }),
+      updateUser: async () => ({ error: { message: 'demo_mode' } })
+    },
+    rpc: async (fn, args) => { await ready; if (fn === 'is_admin') return { data: !!session, error: null }; if (fn === 'view_stats') return { data: session ? viewStats(args?.p_days || 30) : null, error: null }; return { data: null, error: null }; },
+    from: query,
+    storage: { from: () => ({ upload: async () => ({ error: null }), getPublicUrl: () => ({ data: { publicUrl: '' } }) }) }
+  }
+};
+})();
