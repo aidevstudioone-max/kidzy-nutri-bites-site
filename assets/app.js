@@ -129,8 +129,8 @@ const h1 = $('#h1');
 });
 $$('#h1 .w').forEach((w, i) => w.style.transitionDelay = (.08 * i + .1) + 's');
 let bt = 0; const lc = $('#lcookie'), bite = setInterval(() => { bt += 22; lc.style.setProperty('--b', Math.min(bt, 44) + 'px'); }, 260);
-const start = () => { clearInterval(bite); const l = $('#loader'); if (!l) return; l.classList.add('out'); document.body.classList.add('go'); setTimeout(() => l.remove(), 1100); };
-if (matchMedia('(prefers-reduced-motion:reduce)').matches) start(); else setTimeout(start, 1300);
+const start = (now) => { clearInterval(bite); const l = $('#loader'); if (!l) return; l.classList.add('out'); document.body.classList.add('go'); if (now) l.remove(); else setTimeout(() => l.remove(), 1100); };
+if (matchMedia('(prefers-reduced-motion:reduce)').matches) start(true); else setTimeout(() => start(false), 1300);
 
 const fl = $$('.fl'), nav = $('#nav');
 addEventListener('scroll', () => { const y = scrollY; nav.classList.toggle('solid', y > 30); fl.forEach(f => f.style.transform = `translateY(${y * f.dataset.d * -.12}px)`); }, { passive: true });

@@ -311,9 +311,52 @@ $('o-csv').addEventListener('click', () => {
   const rows = [['Order', 'Date (IST)', 'Status', 'Items', 'Jars', 'Total (Rs)', 'Name', 'Area', 'Note', 'Came from']]
     .concat(D.orders.filter(oMatches).map(o => [o.ref || o.id, new Date(o.created_at).toLocaleString('en-IN', IST), o.status, (o.items || []).map(i => `${i.name} x ${i.qty}`).join('; '), o.item_count, o.total, o.customer_name, o.area, o.notes, o.source]));
   const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = h('a', { href: URL.createObjectURL(blob), download: `kidzy-orders-${new Date().toLocaleDateString('en-CA', IST)}.csv` });
-  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  const a = h('a', { style: 'display:none', href: URL.createObjectURL(blob), download: `kidzy-orders-${new Date().toLocaleDateString('en-CA', IST)}.csv` });
+  a.textContent = 'Download CSV'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 });
+
+/* ---------- photo size guide ---------- */
+const GUIDE = {
+  cookie:       { shape: 'Landscape, 4:3', w: 1200, h: 900, mw: 640, mh: 480, note: 'Keep the cookies in the middle; the corners may be trimmed on phones.' },
+  hero_image:   { shape: 'Square, 1:1', w: 1200, h: 1200, mw: 640, mh: 640, note: 'Shown in a rounded frame, so keep faces and cookies in the centre.' },
+  story_image:  { shape: 'Portrait, 4:5', w: 960, h: 1200, mw: 512, mh: 640, note: 'Taller than wide works best here.' },
+  story_image2: { shape: 'Landscape, 4:3', w: 800, h: 600, mw: 480, mh: 360, note: 'Shown small, overlapping the main story photo.' },
+  why_image:    { shape: 'Square, 1:1', w: 1200, h: 1200, mw: 640, mh: 640, note: 'Shown next to the “Why parents choose us” list.' },
+  laddus_image: { shape: 'Landscape, 4:3', w: 1200, h: 900, mw: 640, mh: 480, note: 'Fills the left half of the laddu section.' }
+};
+const cm = px => (px / 300 * 2.54).toFixed(1);
+function guide(kind) {
+  const g = GUIDE[kind], id = 'tip-' + kind + '-' + Math.random().toString(36).slice(2, 7);
+  const btn = h('button', { type: 'button', 'aria-describedby': id, 'aria-label': 'Photo size guide' }, 'ⓘ Size guide');
+  const wrap = h('span', { class: 'pg' }, btn, h('div', { class: 'tip', role: 'tooltip', id },
+    h('b', {}, 'Photo size guide'),
+    h('ul', {},
+      h('li', {}, 'File size: under 2 MB is best. Up to 25 MB is accepted and shrunk automatically.'),
+      h('li', {}, 'Shape: ' + g.shape),
+      h('li', {}, `Recommended: ${g.w} × ${g.h} pixels (at least ${g.mw} × ${g.mh}).`),
+      h('li', {}, `In centimetres: about ${cm(g.w)} × ${cm(g.h)} cm at print quality (300 dpi).`),
+      h('li', {}, 'Format: JPG, PNG or WebP.'),
+      h('li', {}, g.note))));
+  const tip = wrap.lastChild;
+  const place = () => { if (getComputedStyle(tip).display === 'none') { requestAnimationFrame(() => getComputedStyle(tip).display !== 'none' && place()); return; } tip.style.left = '0px'; wrap.classList.remove('below'); const hb = (document.querySelector('.top')?.getBoundingClientRect().bottom || 0) + 8; if (tip.getBoundingClientRect().top < hb) wrap.classList.add('below'); const r = tip.getBoundingClientRect(); const over = r.right - (document.documentElement.clientWidth - 12); if (over > 0) tip.style.left = -Math.min(over, wrap.getBoundingClientRect().left - 12) + 'px'; tip.style.setProperty('--arrow', (wrap.getBoundingClientRect().left - tip.getBoundingClientRect().left + 14) + 'px'); };
+  wrap.place = place;
+  btn.addEventListener('click', e => { e.stopPropagation(); place(); wrap.classList.toggle('open'); });
+  btn.addEventListener('focus', place);
+  document.addEventListener('click', () => wrap.classList.remove('open'));
+  wrap.addEventListener('keydown', e => { if (e.key === 'Escape') { wrap.classList.remove('open'); btn.blur(); } });
+  return wrap;
+}
+const shortHint = kind => { const g = GUIDE[kind]; return `Best: ${g.w} × ${g.h} px (${cm(g.w)} × ${cm(g.h)} cm), under 2 MB. JPG, PNG or WebP.`; };
+async function checkSize(file, kind, out) {
+  out.textContent = '';
+  try {
+    const b = await createImageBitmap(file), g = GUIDE[kind];
+    const notes = [];
+    if (Math.max(b.width, b.height) < Math.max(g.mw, g.mh)) notes.push(`This photo is small (${b.width} × ${b.height} px) and may look blurry. Aim for at least ${g.mw} × ${g.mh} px.`);
+    if (file.size > 25 * 1024 * 1024) notes.push(`This file is ${(file.size / 1048576).toFixed(1)} MB, over the 25 MB limit. Please pick a smaller photo.`);
+    out.textContent = notes.join(' ');
+  } catch (e) { out.textContent = 'This file could not be read as a photo.'; }
+}
 
 /* ---------- photo upload ---------- */
 async function uploadPhoto(file, prefix) {
@@ -336,6 +379,11 @@ const preview = (input, img, ph) => input.addEventListener('change', () => { con
 
 /* ---------- products ---------- */
 let editing = null;
+const pfGuide = guide('cookie'); $('pf-phl').append(pfGuide);
+$('pf-photo').addEventListener('pointerenter', () => pfGuide.place());
+$('pf-hint').textContent = shortHint('cookie');
+const pfWarn = h('p', { class: 'warn', role: 'status' }); $('pf-hint').after(pfWarn);
+$('pf-file').addEventListener('change', () => { const f = $('pf-file').files[0]; if (f) checkSize(f, 'cookie', pfWarn); else pfWarn.textContent = ''; });
 $('pf-cats').append(...CATS.map(([k, l]) => h('label', { class: 'tog' }, h('input', { type: 'checkbox', value: k, id: 'pc-' + k }), l)));
 preview($('pf-file'), $('pf-img'), $('pf-noimg'));
 function renderProducts() {
@@ -371,9 +419,11 @@ function openProduct(p) {
   $('pf-name').value = p?.name || ''; $('pf-price').value = p?.price || ''; $('pf-tag').value = p?.tagline || '';
   $('pf-w').value = p?.weight || '250 g · 750 ml jar'; $('pf-ing').value = (p?.ingredients || []).join(', ');
   CATS.forEach(([k]) => $('pc-' + k).checked = (p?.categories || []).includes(k));
-  $('pf-av').checked = p ? p.available : true; $('pf-file').value = ''; $('pf-err').textContent = '';
+  $('pf-av').checked = p ? p.available : true; $('pf-file').value = ''; $('pf-err').textContent = ''; pfWarn.textContent = '';
   const u = imgUrl(p?.image); $('pf-img').hidden = !u; $('pf-noimg').hidden = !!u; if (u) $('pf-img').src = u;
-  $('pr-form').hidden = false; $('pr-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('pf-name').focus({ preventScroll: true });
+  $('pr-form').hidden = false;
+  const top = $('pr-form').getBoundingClientRect().top + scrollY - document.querySelector('.top').offsetHeight - 12;
+  scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); $('pf-name').focus({ preventScroll: true });
 }
 $('pr-add').addEventListener('click', () => openProduct(null));
 $('pf-cancel').addEventListener('click', () => { $('pr-form').hidden = true; editing = null; });
@@ -421,8 +471,12 @@ function renderSite() {
     const u = imgUrl(s[k]);
     const img = h('img', { alt: '', hidden: !u, src: u || null }), ph = h('span', { class: 'noimg', hidden: !!u });
     const inp = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', id: 'si-' + k });
+    const warn = h('p', { class: 'warn', role: 'status' });
     preview(inp, img, ph);
-    box.append(h('div', {}, h('label', { for: 'si-' + k }, l), h('div', { class: 'imgf' }, img, ph, inp)));
+    inp.addEventListener('change', () => { const f = inp.files[0]; if (f) checkSize(f, k, warn); else warn.textContent = ''; });
+    const gd = guide(k);
+    box.append(h('div', { class: 'phw', onpointerenter: () => gd.place() }, h('div', { class: 'phl' }, h('label', { for: 'si-' + k, style: 'margin:0' }, l), gd),
+      h('div', { class: 'imgf' }, img, ph, h('div', {}, inp, h('p', { class: 'hint', style: 'margin-top:6px' }, shortHint(k)), warn))));
   });
 }
 $('s-form').addEventListener('submit', e => {
