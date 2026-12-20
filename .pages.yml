@@ -123,3 +123,21 @@ content:
       - name: whyImage
         label: Why parents choose us photo
         type: image
+
+  - name: adminlogin
+    label: Admin login
+    type: file
+    path: content/admin.json
+    fields:
+      - name: username
+        label: Username
+        type: string
+        required: true
+      - name: passwordSha256
+        label: Password code
+        description: Don't type a password here. Sign in at **/admin**, choose *Change username or password*, and paste the code it gives you.
+        type: string
+        required: true
+      - name: resetContact
+        label: Who to contact for a forgotten password
+        type: string

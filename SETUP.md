@@ -9,7 +9,8 @@
 | `content/site.json` | **All editable content**: products, prices, photos, stock, WhatsApp number, reviews |
 | `images/` | Photos |
 | `.pages.yml` | Admin panel setup for Pages CMS |
-| `admin/index.html` | Owner login page at `yoursite/admin`, which opens the admin panel |
+| `admin/` | Owner login page at `yoursite/admin` (username + password, forgot-password and change-login screens) |
+| `content/admin.json` | The /admin username and password code (SHA-256, never the plain password) |
 
 There is no database and no server. The site is plain files. The owner's edits change `content/site.json` and `images/`, and the site reads them on every visit.
 
@@ -48,3 +49,10 @@ In the admin panel change **WhatsApp number for orders** to the owner's number (
 - A Content Security Policy only allows scripts from the site itself, and images from the site itself.
 - Everything from `site.json` is shown as plain text, never as code. Photo paths must point inside `images/`. Prices, quantities (max 20 per item) and the phone number are checked before use.
 - Orders are a pre-filled WhatsApp message. A customer can edit that message before sending, so the owner should always confirm the price in the WhatsApp chat before dispatching.
+
+## Admin login (/admin)
+
+- Testing login: username `admin`, password set by Thikaana for testing.
+- **Forgot password?** on the login screen tells the owner to contact the person named in *Who to contact for a forgotten password*.
+- **At handover:** sign in at /admin, choose **Change username or password**, enter the client's new username and a password of 10+ characters, then paste the two values it shows into **Admin login** in Pages CMS and save. Also update *Who to contact*.
+- This screen is a front door only. The site has no server, so it cannot truly lock anything; editing is protected by the Pages CMS sign-in behind it. Don't reuse this password anywhere else.

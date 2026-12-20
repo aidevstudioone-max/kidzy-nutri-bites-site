@@ -5,30 +5,91 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Owner login · Kidzy Nutri Bites</title>
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#1d130c);--ink:light-dark(#3a2214,#fbefdc);--soft:light-dark(#7a5a44,#cdb69c)}
-*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#1d130c);--ink:light-dark(#3a2214,#fbefdc);--soft:light-dark(#7a5a44,#cdb69c);--card:light-dark(#fff,#2f2016);--line:light-dark(#efdcbf,#44301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100svh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;padding:20px}
-main{max-width:420px;text-align:center}
-.ck{width:110px;height:110px;margin:0 auto 22px;border-radius:50%;background:radial-gradient(circle at 30% 35%,#5a3016 0 7px,transparent 8px),radial-gradient(circle at 66% 30%,#5a3016 0 6px,transparent 7px),radial-gradient(circle at 55% 68%,#5a3016 0 8px,transparent 9px),#e3a75a;box-shadow:inset -10px -12px 0 #c9853d}
-h1{font:600 clamp(30px,6vw,40px)/1.1 Fredoka,sans-serif;margin:0 0 12px}
-p{color:var(--soft);margin:0 0 26px}
-a.b{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 28px;border-radius:99px;background:#4d7a22;color:#fff;font-weight:800;text-decoration:none;box-shadow:0 7px 0 #36591a}
-a.b:focus-visible{outline:3px solid #ec8a23;outline-offset:3px}
-small{display:block;margin-top:26px;color:var(--soft)}
+main{width:min(400px,100%)}
+.ck{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle at 30% 35%,#5a3016 0 6px,transparent 7px),radial-gradient(circle at 66% 30%,#5a3016 0 5px,transparent 6px),radial-gradient(circle at 55% 68%,#5a3016 0 7px,transparent 8px),#e3a75a;box-shadow:inset -9px -10px 0 #c9853d}
+h1{font:600 clamp(28px,6vw,36px)/1.1 Fredoka,sans-serif;margin:0 0 8px;text-align:center}
+.sub{color:var(--soft);margin:0 0 22px;text-align:center}
+section{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:24px}
+section[hidden]{display:none}
+label{display:block;font-weight:800;font-size:14px;margin:0 0 6px}
+input{width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:16px Nunito,sans-serif;margin-bottom:16px}
+button,a.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;padding:12px 20px;border-radius:99px;border:0;background:#4d7a22;color:#fff;font:800 16px Nunito,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 6px 0 #36591a}
+button.ln{background:none;box-shadow:none;color:var(--soft);min-height:44px;margin-top:10px;text-decoration:underline;font-weight:700}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #ec8a23;outline-offset:3px}
+.err{color:#b3261e;font-weight:700;font-size:15px;min-height:1.4em;margin:-6px 0 12px}
+.ok{color:#36591a;font-weight:700}
+h2{font:600 22px Fredoka,sans-serif;margin:0 0 10px}
+p{margin:0 0 14px}
+code{display:block;padding:10px;border-radius:12px;background:var(--bg);font-size:13px;overflow-wrap:anywhere;margin-bottom:12px}
+small{display:block;margin-top:18px;color:var(--soft);text-align:center}
 small a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
   <div class="ck" aria-hidden="true"></div>
   <h1>Kidzy owner login</h1>
-  <p>Update prices, photos, stock and the WhatsApp number. Sign in with the email you were invited with.</p>
-  <a class="b" href="https://app.pagescms.org" rel="noopener noreferrer">Open the admin panel</a>
-  <small>Changes appear on the website a minute or two after you save. <a href="../">Back to the shop</a></small>
+  <p class="sub" id="sub">Sign in to update prices, photos and stock.</p>
+
+  <section id="login">
+    <form id="lf" novalidate>
+      <label for="u">Username</label>
+      <input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="p">Password</label>
+      <input id="p" type="password" autocomplete="current-password" required>
+      <p class="err" id="err" role="alert"></p>
+      <button id="go" type="submit">Sign in</button>
+    </form>
+    <button class="ln" id="fp" type="button">Forgot password?</button>
+  </section>
+
+  <section id="forgot" hidden>
+    <h2>Forgot your password?</h2>
+    <p>For your safety, passwords can only be reset by <b id="rc">your website team</b>. Message them and they will set a new one for you.</p>
+    <button class="ln" id="back" type="button">Back to sign in</button>
+  </section>
+
+  <section id="panel" hidden>
+    <h2>Welcome back</h2>
+    <p>Edit products, prices, photos, stock and the WhatsApp number in the admin panel. Changes show on the shop a minute or two after you save.</p>
+    <a class="b" href="https://app.pagescms.org" rel="noopener noreferrer">Open the admin panel</a>
+    <button class="ln" id="chg" type="button">Change username or password</button>
+    <button class="ln" id="out" type="button">Sign out</button>
+  </section>
+
+  <section id="change" hidden>
+    <h2>Change login</h2>
+    <form id="cf" novalidate>
+      <label for="nu">New username</label>
+      <input id="nu" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="np">New password (at least 10 characters)</label>
+      <input id="np" type="password" autocomplete="new-password">
+      <label for="np2">Type the new password again</label>
+      <input id="np2" type="password" autocomplete="new-password">
+      <p class="err" id="cerr" role="alert"></p>
+      <button type="submit">Create new login</button>
+    </form>
+    <div id="cres" hidden>
+      <p class="ok">Almost done. In the admin panel, open <b>Admin login</b> and paste these two values, then save:</p>
+      <label>Username</label><code id="ru"></code>
+      <label>Password code</label><code id="rh"></code>
+      <p>The new login works on this page a minute or two after saving.</p>
+    </div>
+    <button class="ln" id="cback" type="button">Back</button>
+  </section>
+
+  <small><a href="../">Back to the shop</a></small>
 </main>
+<script src="admin.js"></script>
 </body>
 </html>
