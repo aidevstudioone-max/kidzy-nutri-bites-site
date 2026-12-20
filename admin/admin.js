@@ -34,7 +34,7 @@ const confirmBox = (title, msg, yes = 'Delete') => new Promise(res => {
   const d = $('dlg'); $('dlg-t').textContent = title; $('dlg-m').textContent = msg; $('dlg-yes').textContent = yes;
   const done = v => { d.close(); $('dlg-yes').onclick = $('dlg-no').onclick = null; res(v); };
   $('dlg-yes').onclick = () => done(true); $('dlg-no').onclick = () => done(false); d.oncancel = () => done(false);
-  d.showModal();
+  if (d.showModal) d.showModal(); else { d.setAttribute('open', ''); $('dlg-yes').focus(); }
 });
 const busy = async (btn, fn) => { btn.disabled = true; try { return await fn(); } finally { btn.disabled = false; } };
 const friendly = e => {
@@ -370,7 +370,8 @@ async function uploadPhoto(file, prefix) {
   let blob = await new Promise(r => c.toBlob(r, 'image/webp', .82));
   let type = 'image/webp', ext = 'webp';
   if (!blob || blob.type !== 'image/webp') { blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); type = 'image/jpeg'; ext = 'jpg'; }
-  const name = `${prefix}-${crypto.randomUUID()}.${ext}`;
+  const rid = crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const name = `${prefix}-${rid}.${ext}`;
   const { error } = await sb.storage.from('photos').upload(name, blob, { contentType: type, cacheControl: '31536000', upsert: false });
   if (error) throw error;
   return sb.storage.from('photos').getPublicUrl(name).data.publicUrl;
