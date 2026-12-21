@@ -116,6 +116,29 @@ function renderContent() {
   bindCards(); observe(); renderJar();
 }
 
+/* ---------- approximate location (country, state, city only) ----------
+   Looked up once per browser session from GeoJS, a free service that maps the
+   visitor's internet address to an approximate place. The address itself is
+   never sent to our database or stored. */
+const cleanPlace = v => (typeof v === 'string' ? v : '').replace(/[^A-Za-z .'-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+let GEO = null;
+try { GEO = JSON.parse(sessionStorage.getItem('kz-geo') || 'null'); } catch (e) { GEO = null; }
+const geoReady = !SB ? Promise.resolve(null) : GEO ? Promise.resolve(GEO) : (() => {
+  const ctl = 'AbortController' in window ? new AbortController() : null;
+  const t = setTimeout(() => ctl && ctl.abort(), 2500);
+  return fetch('https://get.geojs.io/v1/ip/geo.json', { signal: ctl ? ctl.signal : undefined, referrerPolicy: 'no-referrer', credentials: 'omit' })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      const cc = typeof d?.country_code === 'string' && /^[A-Za-z]{2}$/.test(d.country_code) ? d.country_code.toUpperCase() : '';
+      GEO = { c: cc, r: cc === 'IN' ? cleanPlace(d.region) : '', t: cc === 'IN' ? cleanPlace(d.city) : '' };
+      try { sessionStorage.setItem('kz-geo', JSON.stringify(GEO)); } catch (e) { /* ignore */ }
+      return GEO;
+    })
+    .catch(() => null)
+    .finally(() => clearTimeout(t));
+})();
+const geoArgs = () => ({ p_country: GEO?.c || '', p_region: GEO?.r || '', p_city: GEO?.t || '' });
+
 /* ---------- visitor id + action tracking (no personal data) ---------- */
 let VID = '';
 try { VID = localStorage.getItem('kz-v') || ''; if (!VID) { const b = new Uint8Array(12); crypto.getRandomValues(b); VID = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem('kz-v', VID); } } catch (e) { VID = ''; }
@@ -221,7 +244,7 @@ $('#send').addEventListener('click', e => {
      recomputes prices, so this cannot be used to change what anything costs. */
   const ids = Object.keys(jar).filter(k => jar[k] > 0 && byId(k));
   if (SB && ids.every(k => UUID.test(k))) {
-    sbRpc('place_order', { p_items: ids.map(k => ({ id: k, qty: jar[k] })), p_name: txt($('#nm').value, MAX_FIELD), p_area: txt($('#ar').value, MAX_FIELD), p_ref: orderRef, p_source: refHost() }, true).catch(() => {});
+    sbRpc('place_order', { p_items: ids.map(k => ({ id: k, qty: jar[k] })), p_name: txt($('#nm').value, MAX_FIELD), p_area: txt($('#ar').value, MAX_FIELD), p_ref: orderRef, p_source: refHost(), ...geoArgs() }, true).catch(() => {});
   }
   track('send');
   const done = orderRef;
@@ -260,6 +283,6 @@ if (SB) {
   const vid = VID;
   const w = Math.min(screen.width, innerWidth), device = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : /iPad|Tablet/i.test(navigator.userAgent) || w < 1024 && 'ontouchend' in document ? 'tablet' : 'desktop';
   let seen = false; try { seen = sessionStorage.getItem('kz-seen') === '1'; sessionStorage.setItem('kz-seen', '1'); } catch (e) { seen = false; }
-  if (!seen) sbRpc('log_view', { p_path: '/', p_ref: refHost(), p_device: device, p_visitor: vid }).catch(() => {});
+  if (!seen) geoReady.then(() => sbRpc('log_view', { p_path: '/', p_ref: refHost(), p_device: device, p_visitor: vid, ...geoArgs() })).catch(() => {});
 }
 })();

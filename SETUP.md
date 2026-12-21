@@ -51,7 +51,8 @@ Commit, wait a minute for GitHub Pages, then open `yoursite/admin/`.
 ## What the owner can do in /admin
 
 - **Analytics**: orders, sales, average order, jars sold, visitors, best sellers, busiest days and times, top areas, where visitors come from, and a list of ideas to grow sales based on those numbers.
-- **Traffic**: visitors and page views (compared with the period before), returning visitors, where visitors come from (Instagram, Google, WhatsApp…), how many visitors add a cookie, open the jar and send an order, the most-added cookies, busiest visiting times and devices. It also lists ready-made **tracked links** (Instagram bio, story sticker, DM replies, WhatsApp status, WhatsApp chats, Google profile). Use these instead of the plain address so each source shows up separately.
+- **Traffic**: visitors by **state**, with a city picker for each state (India only; visitors from abroad are counted as "Outside India"), visitors and page views (compared with the period before), returning visitors, where visitors come from (Instagram, Google, WhatsApp…), how many visitors add a cookie, open the jar and send an order, the most-added cookies, busiest visiting times and devices. It also lists ready-made **tracked links** (Instagram bio, story sticker, DM replies, WhatsApp status, WhatsApp chats, Google profile). Use these instead of the plain address so each source shows up separately.
+- **Sales** also shows **orders and sales by state** and **top cities by sales**, plus ideas when one state dominates or sends many visitors but few orders.
 - **Orders**: every order from the website, with status (New → Confirmed → Delivered / Cancelled), private notes, search, and CSV download.
 - **Cookies**: add, edit, reorder, delete, change prices and photos, mark sold out.
 - **Shop settings**: WhatsApp number, pause orders, notice banner, laddu section, main photos.
@@ -74,6 +75,7 @@ Commit, wait a minute for GitHub Pages, then open `yoursite/admin/`.
 - Every table has Row Level Security. Visitors can only read shop content. They cannot read orders or visit logs, or change anything. Orders go through `place_order()`, which recalculates prices on the server, limits quantities to 20 a cookie, and rejects orders when ordering is paused.
 - Only accounts listed in `public.admins` can edit, upload photos or see orders. New sign-ups are switched off.
 - Both pages use a strict Content Security Policy. The Supabase library is served from this site, not a third-party CDN.
+- **Visitor location** is looked up in the visitor's browser by GeoJS (get.geojs.io), a free service that turns the visitor's internet address into an approximate country, state and city. Only those three are saved; the internet address is never sent to the database. State is usually right; city can be off, especially on mobile data. If GeoJS is unreachable the visit is still counted, just without a location.
 - Visit and action counting (page visits, cookie added, jar opened, order sent, WhatsApp tapped) stores no IP addresses, names or contact details: only the referring website or link tag, device type and a random browser ID.
 - The publishable key in `config.js` is meant to be public. The secret key must never appear in this repo.
 - Turn on two-factor login for the GitHub and Supabase accounts.

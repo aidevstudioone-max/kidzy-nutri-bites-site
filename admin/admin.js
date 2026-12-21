@@ -220,6 +220,11 @@ function renderAnalytics() {
   const slots = [['Morning (6–12)', 6, 12], ['Afternoon (12–4)', 12, 16], ['Evening (4–8)', 16, 20], ['Night (8–12)', 20, 24], ['Late night (12–6)', 0, 6]];
   barList($('a-hour'), cur.length ? slots.map(([l, a, b]) => [l, cur.filter(o => { const x = hourOf(o); return x >= a && x < b; }).length]) : [], v => pl(v, 'order'));
   barList($('a-area'), count(cur.filter(o => o.area), o => [o.area.trim().replace(/\b\w/g, c => c.toUpperCase()), 1]).slice(0, 8), v => pl(v, 'order'));
+  const geoOrders = cur.filter(o => o.region);
+  const stSales = new Map(); geoOrders.forEach(o => { const x = stSales.get(o.region) || [0, 0]; x[0]++; x[1] += o.total; stSales.set(o.region, x); });
+  barList($('a-state'), [...stSales].sort((a, b) => b[1][1] - a[1][1]).slice(0, 10).map(([k, [n, t]]) => [`${k} · ${pl(n, 'order')}`, t]), rs);
+  const ctSales = new Map(); geoOrders.filter(o => o.city).forEach(o => { const k = `${o.city}, ${o.region}`; ctSales.set(k, (ctSales.get(k) || 0) + o.total); });
+  barList($('a-city'), [...ctSales].sort((a, b) => b[1] - a[1]).slice(0, 8), rs);
   barList($('a-status'), cur.length || inRange.length ? STATUSES.map(([s, l]) => [l, inRange.filter(o => o.status === s).length]) : [], v => pl(v, 'order'));
 
   /* ideas */
@@ -252,11 +257,19 @@ function renderAnalytics() {
     if (old.length >= 3 && c[1] === 'down') add('Sales dipped compared with before', 'Announce something new: a festive flavour, a limited batch or a school-snack box. A fresh reason to order usually brings people back.', true);
     if (old.length >= 3 && c[1] === 'up') add('Sales are growing', 'Whatever you did this period is working. Keep the same posting rhythm, and make sure baking capacity keeps up.');
   }
+  if (geoOrders.length >= 5) {
+    const top = [...stSales].sort((a, b) => b[1][1] - a[1][1])[0];
+    if (top && top[1][0] / geoOrders.length >= .4) add(`${top[0]} gives you ${pct(top[1][0], geoOrders.length)}% of orders`, `That's your home market. Local parent groups, school WhatsApp groups and Instagram location tags there are the cheapest way to grow.`);
+    const vis = new Map((st.by_state || []).map(r => [r.k, r.n])), rate = cur.length / Math.max(1, st.visitors || 0);
+    const gap = [...vis].filter(([k, n]) => n >= 20 && ((stSales.get(k) || [0])[0] / n) < rate / 2).sort((a, b) => b[1] - a[1])[0];
+    if (gap) add(`Many visitors from ${gap[0]}, but few orders`, `${pl(gap[1], 'visitor')} came from ${gap[0]} but only ${pl((stSales.get(gap[0]) || [0])[0], 'order')} came in. If you deliver or ship there, say so clearly on the site; if not, a note saves people the disappointment.`, true);
+  }
   if (st.visitors >= 30 && cur.length / st.visitors < .03) add('Many people look but don’t order', `Only ${pct(cur.length, st.visitors)}% of visitors ordered. A first-order offer, a clear line about delivery areas, and recent reviews near the top usually help.`, true);
   const refs = st.by_ref || [], insta = refs.filter(r => /instagram/.test(r.k)).reduce((a, r) => a + r.n, 0), allV = refs.reduce((a, r) => a + r.n, 0);
   if (allV >= 20 && insta / allV >= .4) add('Instagram brings most visitors', `${pct(insta, allV)}% of visits come from Instagram. Use link stickers on stories and pin a post that shows the price and how to order.`);
   else if (allV >= 20 && insta / allV < .1) add('Instagram is barely sending visitors', 'Add the website link to the Instagram bio and to stories with a link sticker, so followers can order in one tap.');
   const box = $('a-sugg'); box.replaceChildren();
+  S.sort((a, b) => (b[2] ? 1 : 0) - (a[2] ? 1 : 0));
   S.slice(0, 7).forEach(([t, x, hi], i) => box.append(h('div', { class: 'sg' + (hi ? ' hi' : '') }, h('em', {}, String(i + 1)), h('div', {}, h('h4', {}, t), h('p', {}, x)))));
 }
 
@@ -273,6 +286,23 @@ const sourceName = k => {
   return k;
 };
 const shopUrl = () => new URL('../', location.href).href;
+let geoState = '';
+function renderGeo(st) {
+  const states = st.by_state || [], cities = st.by_city || [];
+  $('t-geo-sum').textContent = `India: ${pl(st.india || 0, 'visitor')} · Outside India: ${st.outside || 0} · Location unknown: ${st.unknown || 0}`;
+  barList($('t-state'), states.map(r => [r.k, r.n]), v => pl(v, 'visitor'));
+  const sel = $('t-city-state'); sel.replaceChildren();
+  if (!states.length) { sel.append(h('option', { value: '' }, 'No states yet')); sel.disabled = true; barList($('t-city'), []); return; }
+  sel.disabled = false;
+  if (!states.some(r => r.k === geoState)) geoState = states[0].k;
+  sel.append(h('option', { value: '' }, 'All states'), ...states.map(r => h('option', { value: r.k, selected: r.k === geoState }, r.k)));
+  const draw = () => {
+    geoState = sel.value;
+    const rows = cities.filter(c => !geoState || c.s === geoState).slice(0, 12).map(c => [geoState ? c.k : `${c.k}, ${c.s}`, c.n]);
+    barList($('t-city'), rows, v => pl(v, 'visitor'));
+  };
+  sel.onchange = draw; draw();
+}
 function renderTraffic() {
   const rg = $('t-range'); rg.replaceChildren();
   [[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '1 year']].forEach(([d, l]) => rg.append(h('button', { type: 'button', 'aria-pressed': String(D.days === d), onclick: async () => { D.days = d; await loadStats(); renderTraffic(); } }, l)));
@@ -297,6 +327,7 @@ function renderTraffic() {
 
   barList($('t-funnel'), vis ? [['Visited the website', vis], ['Added a cookie to the jar', f.added || 0], ['Opened the cookie jar', f.opened || 0], ['Sent an order on WhatsApp', f.sent || 0]] : [], v => `${pl(v, 'person')}${vis ? ' · ' + pct(v, vis) + '%' : ''}`, vis);
   barList($('t-ref'), count(st.by_ref || [], r => [sourceName(r.k), r.n]), v => pl(v, 'visit'));
+  renderGeo(st);
   barList($('t-added'), (st.top_added || []).map(r => [r.k, r.n]), v => pl(v, 'time'));
   const slots = [['Morning (6–12)', 6, 12], ['Afternoon (12–4)', 12, 16], ['Evening (4–8)', 16, 20], ['Night (8–12)', 20, 24], ['Late night (12–6)', 0, 6]];
   const hrs = st.by_hour || [];
@@ -373,8 +404,8 @@ function renderOrders() {
 $('o-q').addEventListener('input', () => renderOrders());
 $('o-csv').addEventListener('click', () => {
   const q = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-  const rows = [['Order', 'Date (IST)', 'Status', 'Items', 'Jars', 'Total (Rs)', 'Name', 'Area', 'Note', 'Came from']]
-    .concat(D.orders.filter(oMatches).map(o => [o.ref || o.id, new Date(o.created_at).toLocaleString('en-IN', IST), o.status, (o.items || []).map(i => `${i.name} x ${i.qty}`).join('; '), o.item_count, o.total, o.customer_name, o.area, o.notes, o.source]));
+  const rows = [['Order', 'Date (IST)', 'Status', 'Items', 'Jars', 'Total (Rs)', 'Name', 'Area', 'Note', 'Came from', 'State (approx.)', 'City (approx.)']]
+    .concat(D.orders.filter(oMatches).map(o => [o.ref || o.id, new Date(o.created_at).toLocaleString('en-IN', IST), o.status, (o.items || []).map(i => `${i.name} x ${i.qty}`).join('; '), o.item_count, o.total, o.customer_name, o.area, o.notes, o.source, o.region || '', o.city || '']));
   const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = h('a', { style: 'display:none', href: URL.createObjectURL(blob), download: `kidzy-orders-${new Date().toLocaleDateString('en-CA', IST)}.csv` });
   a.textContent = 'Download CSV'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);

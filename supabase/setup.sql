@@ -91,7 +91,10 @@ create table if not exists public.orders (
   area          text not null default '' check (char_length(area) <= 60),
   status        text not null default 'new' check (status in ('new','confirmed','delivered','cancelled')),
   notes         text not null default '' check (char_length(notes) <= 500),
-  source        text not null default '' check (char_length(source) <= 60)
+  source        text not null default '' check (char_length(source) <= 60),
+  country       text not null default '' check (country ~ '^([A-Z]{2})?$'),
+  region        text not null default '' check (char_length(region) <= 60),
+  city          text not null default '' check (char_length(city) <= 60)
 );
 create index if not exists orders_created_idx on public.orders (created_at desc);
 
@@ -102,9 +105,28 @@ create table if not exists public.page_views (
   path       text not null default '/' check (char_length(path) <= 100),
   ref        text not null default '' check (char_length(ref) <= 60),
   device     text not null default 'other' check (device in ('mobile','tablet','desktop','other')),
-  visitor    text not null default '' check (char_length(visitor) <= 40)
+  visitor    text not null default '' check (char_length(visitor) <= 40),
+  country       text not null default '' check (country ~ '^([A-Z]{2})?$'),
+  region        text not null default '' check (char_length(region) <= 60),
+  city          text not null default '' check (char_length(city) <= 60)
 );
 create index if not exists page_views_created_idx on public.page_views (created_at desc);
+
+-- Approximate visitor location (from the visitor's internet address, looked up in
+-- their browser). Only country, state and city are kept; the address itself never is.
+-- These lines add the columns to tables created by an older version of this file.
+alter table public.page_views add column if not exists country text not null default '' check (country ~ '^([A-Z]{2})?$');
+alter table public.page_views add column if not exists region  text not null default '' check (char_length(region) <= 60);
+alter table public.page_views add column if not exists city    text not null default '' check (char_length(city) <= 60);
+alter table public.orders     add column if not exists country text not null default '' check (country ~ '^([A-Z]{2})?$');
+alter table public.orders     add column if not exists region  text not null default '' check (char_length(region) <= 60);
+alter table public.orders     add column if not exists city    text not null default '' check (char_length(city) <= 60);
+
+-- cleans a place name: letters, spaces, dots, hyphens and apostrophes only
+create or replace function public.clean_place(p text)
+returns text language sql immutable set search_path = ''
+as $$ select left(btrim(regexp_replace(regexp_replace(coalesce(p, ''), '[^A-Za-z .''-]', '', 'g'), '\s+', ' ', 'g')), 60) $$;
+revoke all on function public.clean_place(text) from public;
 
 -- ---------- Row Level Security ----------
 alter table public.settings     enable row level security;
@@ -156,7 +178,9 @@ revoke update on public.orders from authenticated;
 grant update (status, notes) on public.orders to authenticated;
 
 -- ---------- place_order(): the only way a visitor can create an order ----------
-create or replace function public.place_order(p_items jsonb, p_name text default '', p_area text default '', p_ref text default '', p_source text default '')
+drop function if exists public.place_order(jsonb, text, text, text, text);
+create or replace function public.place_order(p_items jsonb, p_name text default '', p_area text default '', p_ref text default '', p_source text default '',
+  p_country text default '', p_region text default '', p_city text default '')
 returns text language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -196,35 +220,43 @@ begin
 
   v_ref := upper(left(regexp_replace(coalesce(p_ref, ''), '[^A-Za-z0-9-]', '', 'g'), 12));
 
-  insert into public.orders (ref, items, item_count, total, customer_name, area, source)
+  insert into public.orders (ref, items, item_count, total, customer_name, area, source, country, region, city)
   values (
     v_ref, v_lines, v_count, v_total,
     left(btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]<>]', ' ', 'g')), 60),
     left(btrim(regexp_replace(coalesce(p_area, ''), '[[:cntrl:]<>]', ' ', 'g')), 60),
-    left(regexp_replace(coalesce(p_source, ''), '[^a-z0-9.-]', '', 'g'), 60)
+    left(regexp_replace(coalesce(p_source, ''), '[^a-z0-9.-]', '', 'g'), 60),
+    case when upper(coalesce(p_country, '')) ~ '^[A-Z]{2}$' then upper(p_country) else '' end,
+    case when upper(coalesce(p_country, '')) = 'IN' then public.clean_place(p_region) else '' end,
+    case when upper(coalesce(p_country, '')) = 'IN' then public.clean_place(p_city) else '' end
   );
   return v_ref;
 end $$;
-revoke all on function public.place_order(jsonb, text, text, text, text) from public;
-grant execute on function public.place_order(jsonb, text, text, text, text) to anon, authenticated;
+revoke all on function public.place_order(jsonb, text, text, text, text, text, text, text) from public;
+grant execute on function public.place_order(jsonb, text, text, text, text, text, text, text) to anon, authenticated;
 
 -- ---------- log_view(): records one page visit ----------
-create or replace function public.log_view(p_path text default '/', p_ref text default '', p_device text default 'other', p_visitor text default '')
+drop function if exists public.log_view(text, text, text, text);
+create or replace function public.log_view(p_path text default '/', p_ref text default '', p_device text default 'other', p_visitor text default '',
+  p_country text default '', p_region text default '', p_city text default '')
 returns void language plpgsql security definer set search_path = ''
 as $$
 begin
   if (select count(*) from public.page_views where created_at > now() - interval '1 minute') >= 300 then
     return; -- flood guard
   end if;
-  insert into public.page_views (path, ref, device, visitor) values (
+  insert into public.page_views (path, ref, device, visitor, country, region, city) values (
     left(regexp_replace(coalesce(p_path, '/'), '[^A-Za-z0-9/_.#-]', '', 'g'), 100),
     left(regexp_replace(lower(coalesce(p_ref, '')), '[^a-z0-9.-]', '', 'g'), 60),
     case when p_device in ('mobile','tablet','desktop') then p_device else 'other' end,
-    left(regexp_replace(coalesce(p_visitor, ''), '[^A-Za-z0-9]', '', 'g'), 40)
+    left(regexp_replace(coalesce(p_visitor, ''), '[^A-Za-z0-9]', '', 'g'), 40),
+    case when upper(coalesce(p_country, '')) ~ '^[A-Z]{2}$' then upper(p_country) else '' end,
+    case when upper(coalesce(p_country, '')) = 'IN' then public.clean_place(p_region) else '' end,
+    case when upper(coalesce(p_country, '')) = 'IN' then public.clean_place(p_city) else '' end
   );
 end $$;
-revoke all on function public.log_view(text, text, text, text) from public;
-grant execute on function public.log_view(text, text, text, text) to anon, authenticated;
+revoke all on function public.log_view(text, text, text, text, text, text, text) from public;
+grant execute on function public.log_view(text, text, text, text, text, text, text) to anon, authenticated;
 
 -- ---------- shopping events (no personal data) ----------
 -- add = cookie added to jar, jar_open = jar opened, send = order sent to WhatsApp,
@@ -293,6 +325,15 @@ begin
                   'opened', (select count(distinct visitor) from public.events where created_at >= v_since and kind = 'jar_open' and visitor <> ''),
                   'sent',   (select count(distinct visitor) from public.events where created_at >= v_since and kind = 'send' and visitor <> ''),
                   'whatsapp', (select count(*) from public.events where created_at >= v_since and kind = 'whatsapp')),
+    'by_state', coalesce((select jsonb_agg(jsonb_build_object('k', region, 'n', n) order by n desc) from (
+                  select region, count(distinct coalesce(nullif(visitor, ''), id::text)) as n from public.page_views
+                  where created_at >= v_since and country = 'IN' and region <> '' group by 1 order by 2 desc limit 40) x), '[]'::jsonb),
+    'by_city',  coalesce((select jsonb_agg(jsonb_build_object('s', region, 'k', city, 'n', n) order by n desc) from (
+                  select region, city, count(distinct coalesce(nullif(visitor, ''), id::text)) as n from public.page_views
+                  where created_at >= v_since and country = 'IN' and region <> '' and city <> '' group by 1, 2 order by 3 desc limit 200) x), '[]'::jsonb),
+    'india',    (select count(distinct coalesce(nullif(visitor, ''), id::text)) from public.page_views where created_at >= v_since and country = 'IN'),
+    'outside',  (select count(distinct coalesce(nullif(visitor, ''), id::text)) from public.page_views where created_at >= v_since and country not in ('', 'IN')),
+    'unknown',  (select count(distinct coalesce(nullif(visitor, ''), id::text)) from public.page_views where created_at >= v_since and (country = '' or (country = 'IN' and region = ''))),
     'top_added',coalesce((select jsonb_agg(jsonb_build_object('k', name, 'n', n) order by n desc) from (
                   select p.name, count(*) as n from public.events e join public.products p on p.id = e.product_id
                   where e.created_at >= v_since and e.kind = 'add' group by 1 order by 2 desc limit 8) x), '[]'::jsonb)

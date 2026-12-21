@@ -27,7 +27,10 @@ const ready = fetch('../content/site.json', { cache: 'no-cache' }).then(r => r.j
   const dowW = [1.6, 0.8, 0.8, 0.9, 1, 1.2, 1.5];             // Sun..Sat
   const hourW = { 7: 2, 8: 3, 9: 3, 10: 2, 11: 2, 12: 1, 13: 2, 14: 2, 15: 2, 16: 3, 17: 4, 18: 5, 19: 6, 20: 6, 21: 5, 22: 3, 23: 1 };
   const hours = Object.keys(hourW).map(Number), hw = Object.values(hourW);
-  let id = 1; const areaOf = {};
+  let id = 1; const areaOf = {}, geoOf = {};
+  const GEO = [['Delhi', ['New Delhi', 'Delhi'], 26], ['Haryana', ['Gurugram', 'Faridabad'], 18], ['Uttar Pradesh', ['Noida', 'Ghaziabad', 'Lucknow'], 16],
+    ['Maharashtra', ['Mumbai', 'Pune'], 11], ['Karnataka', ['Bengaluru'], 9], ['West Bengal', ['Kolkata'], 6], ['Telangana', ['Hyderabad'], 5], ['Rajasthan', ['Jaipur'], 4], ['Punjab', ['Chandigarh', 'Ludhiana'], 3], ['Tamil Nadu', ['Chennai'], 2]];
+  const placeFor = who => geoOf[who] ||= (() => { const g = pick(GEO, GEO.map(x => x[2])); return [g[0], g[1][Math.floor(rnd() * g[1].length)]]; })();
   for (let d = 200; d >= 0; d--) {
     const day = new Date(now - d * DAY), growth = 0.35 + (200 - d) / 200 * 1.1;
     let n = Math.floor(growth * dowW[day.getDay()] * (0.6 + rnd() * 0.9));
@@ -44,11 +47,25 @@ const ready = fetch('../content/site.json', { cache: 'no-cache' }).then(r => r.j
       DB.orders.push({ id: id++, ref: 'KZ-D' + String(1000 + id), created_at: t.toISOString(), items,
         item_count: items.reduce((a, b) => a + b.qty, 0), total: items.reduce((a, b) => a + b.qty * b.price, 0),
         customer_name: rnd() < .8 ? 'Sample parent ' + who : '', area: rnd() < .85 ? (areaOf[who] ||= pick(areas, areaW)) : '',
-        status, notes: '', source: pick(['instagram.com', '', 'google.com', 'facebook.com'], [45, 38, 12, 5]) });
+        status, notes: '', country: 'IN', region: placeFor(who)[0], city: placeFor(who)[1], source: pick(['instagram.com', '', 'google.com', 'facebook.com'], [45, 38, 12, 5]) });
     }
   }
   DB.orders.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  DB.orders.slice(0, 2).forEach(o => { o.status = 'new'; }); // the newest sample orders always wait for confirmation
 });
+
+function geoStats(orders, visitors) {
+  const st = new Map(), ct = new Map(); let known = 0;
+  orders.forEach(o => { if (!o.region) return; known++; st.set(o.region, (st.get(o.region) || 0) + 1); const k = o.region + '|' + o.city; ct.set(k, (ct.get(k) || 0) + 1); });
+  const bump = { Maharashtra: 3, Karnataka: 2.6 }; // sample: more visitors than orders from these states
+  const raw = [...st].reduce((a, [k, n]) => a + n * (bump[k] || 1), 0) || 1;
+  const outside = Math.round(visitors * .03), unknown = Math.round(visitors * .05), target = visitors - outside - unknown;
+  const f = target / raw; // scale so states add up to India visitors, and India + outside + unknown = all visitors
+  const by_state = [...st].map(([k, n]) => ({ k, n: Math.round(n * f * (bump[k] || 1)) })).sort((a, b) => b.n - a.n);
+  const by_city = [...ct].map(([k, n]) => { const [s, c] = k.split('|'); return { s, k: c, n: Math.round(n * f * (bump[s] || 1)) }; }).sort((a, b) => b.n - a.n);
+  const india = by_state.reduce((a, r) => a + r.n, 0);
+  return { by_state, by_city, india, outside, unknown };
+}
 
 function viewStats(days) {
   const DAY = 864e5, now = Date.now(), since = now - days * DAY;
@@ -72,6 +89,7 @@ function viewStats(days) {
     by_ref: [{ k: 'l.instagram.com', n: Math.round(views * .31) }, { k: 'instagram-bio', n: Math.round(views * .17) }, { k: 'direct', n: Math.round(views * .26) }, { k: 'whatsapp-status', n: Math.round(views * .1) }, { k: 'google.com', n: Math.round(views * .11) }, { k: 'facebook.com', n: Math.round(views * .05) }],
     by_device: [{ k: 'mobile', n: Math.round(views * .84) }, { k: 'desktop', n: Math.round(views * .12) }, { k: 'tablet', n: Math.round(views * .04) }],
     funnel: { added, opened, sent, whatsapp: Math.round(visitors * .05) },
+    ...geoStats(orders, visitors),
     top_added: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => ({ k, n: Math.round(n * 1.6) })) };
 }
 
