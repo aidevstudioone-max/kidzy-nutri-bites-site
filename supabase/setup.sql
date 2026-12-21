@@ -47,8 +47,13 @@ create table if not exists public.settings (
   laddus_text   text not null default '' check (char_length(laddus_text) <= 400),
   laddus_image  text check (char_length(laddus_image) <= 300),
   reset_contact text not null default 'Thikaana, your website team' check (char_length(reset_contact) <= 80),
+  email         text not null default '' check (email = '' or (char_length(email) <= 100 and email ~* '^[^@[:space:]<>"]+@[^@[:space:]<>"]+\.[a-z]{2,}$')),
   updated_at    timestamptz not null default now()
 );
+
+-- older copies of this table: add the email column if it is missing
+alter table public.settings add column if not exists email text not null default ''
+  check (email = '' or (char_length(email) <= 100 and email ~* '^[^@[:space:]<>"]+@[^@[:space:]<>"]+\.[a-z]{2,}$'));
 
 -- ---------- products ----------
 create table if not exists public.products (
@@ -315,9 +320,10 @@ create policy "admin deletes photos" on storage.objects for delete to authentica
 -- ---------- starting content (only added if the tables are empty) ----------
 insert into public.settings (id, whatsapp, ordering_open, notice, hero_image, story_image, story_image2, why_image,
   laddus_show, laddus_title, laddus_text, laddus_image)
-values (1, '919022683699', true, '', 'images/twins.webp', 'images/plate.webp', 'images/laddu.webp', 'images/momkid.webp',
+values (1, '919555611935', true, '', 'images/twins.webp', 'images/plate.webp', 'images/laddu.webp', 'images/momkid.webp',
   true, 'Laddus, nature''s powerball.', 'Dry fruits, seeds, dates and desi ghee rolled by hand. Ask us what''s fresh this week.', 'images/laddu.webp')
 on conflict (id) do nothing;
+update public.settings set email = 'kidzynutribites@gmail.com' where id = 1 and email = '';
 
 insert into public.products (name, tagline, price, image, ingredients, categories, sort_order)
 select * from (values

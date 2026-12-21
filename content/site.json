@@ -1,5 +1,6 @@
 {
-  "whatsapp": "919022683699",
+  "whatsapp": "919555611935",
+  "email": "kidzynutribites@gmail.com",
   "orderingOpen": true,
   "notice": "",
   "heroImage": "images/twins.webp",
@@ -13,8 +14,17 @@
       "price": 270,
       "weight": "250 g · 750 ml jar",
       "image": "images/oats-dryfruits.webp",
-      "ingredients": ["Oats", "Milk", "Almonds", "Cashews", "Jaggery", "Ghee"],
-      "categories": ["oats"],
+      "ingredients": [
+        "Oats",
+        "Milk",
+        "Almonds",
+        "Cashews",
+        "Jaggery",
+        "Ghee"
+      ],
+      "categories": [
+        "oats"
+      ],
       "available": true
     },
     {
@@ -23,8 +33,20 @@
       "price": 270,
       "weight": "250 g · 750 ml jar",
       "image": "images/ragi.webp",
-      "ingredients": ["Ragi", "Wheat / oats", "Milk", "Almond", "Cashews", "Cocoa powder", "Jaggery", "Ghee"],
-      "categories": ["millet", "choco"],
+      "ingredients": [
+        "Ragi",
+        "Wheat / oats",
+        "Milk",
+        "Almond",
+        "Cashews",
+        "Cocoa powder",
+        "Jaggery",
+        "Ghee"
+      ],
+      "categories": [
+        "millet",
+        "choco"
+      ],
       "available": true
     },
     {
@@ -33,8 +55,17 @@
       "price": 270,
       "weight": "250 g · 750 ml jar",
       "image": "images/oats-cashew.webp",
-      "ingredients": ["Oats", "Cashews", "Milk", "Gram flour", "Jaggery", "Ghee"],
-      "categories": ["oats"],
+      "ingredients": [
+        "Oats",
+        "Cashews",
+        "Milk",
+        "Gram flour",
+        "Jaggery",
+        "Ghee"
+      ],
+      "categories": [
+        "oats"
+      ],
       "available": true
     },
     {
@@ -43,8 +74,19 @@
       "price": 270,
       "weight": "250 g · 750 ml jar",
       "image": "images/jowar.webp",
-      "ingredients": ["Jowar", "Suji", "Milk", "Almond", "Pista", "Cardamom", "Jaggery", "Ghee"],
-      "categories": ["millet"],
+      "ingredients": [
+        "Jowar",
+        "Suji",
+        "Milk",
+        "Almond",
+        "Pista",
+        "Cardamom",
+        "Jaggery",
+        "Ghee"
+      ],
+      "categories": [
+        "millet"
+      ],
       "available": true
     },
     {
@@ -53,8 +95,17 @@
       "price": 270,
       "weight": "250 g · 750 ml jar",
       "image": "images/sooji.webp",
-      "ingredients": ["Wheat", "Suji", "Milk", "Sesame seeds", "Jaggery", "Ghee"],
-      "categories": ["classic"],
+      "ingredients": [
+        "Wheat",
+        "Suji",
+        "Milk",
+        "Sesame seeds",
+        "Jaggery",
+        "Ghee"
+      ],
+      "categories": [
+        "classic"
+      ],
       "available": true
     },
     {
@@ -63,8 +114,18 @@
       "price": 290,
       "weight": "250 g · 750 ml jar",
       "image": "images/rajgira.webp",
-      "ingredients": ["Rajgira", "Coconut", "Cashews", "Almond", "Milk", "Jaggery", "Ghee"],
-      "categories": ["millet"],
+      "ingredients": [
+        "Rajgira",
+        "Coconut",
+        "Cashews",
+        "Almond",
+        "Milk",
+        "Jaggery",
+        "Ghee"
+      ],
+      "categories": [
+        "millet"
+      ],
       "available": true
     },
     {
@@ -73,8 +134,18 @@
       "price": 270,
       "weight": "250 g · 750 ml jar",
       "image": "images/oats-coconut.webp",
-      "ingredients": ["Oats", "Coconut", "Almonds", "Cashews", "Seeds", "Jaggery", "Ghee"],
-      "categories": ["oats"],
+      "ingredients": [
+        "Oats",
+        "Coconut",
+        "Almonds",
+        "Cashews",
+        "Seeds",
+        "Jaggery",
+        "Ghee"
+      ],
+      "categories": [
+        "oats"
+      ],
       "available": true
     },
     {
@@ -83,8 +154,18 @@
       "price": 290,
       "weight": "250 g · 750 ml jar",
       "image": "images/choco.webp",
-      "ingredients": ["Oats", "Choco chips", "Milk", "Gram flour", "Jaggery", "Ghee"],
-      "categories": ["oats", "choco"],
+      "ingredients": [
+        "Oats",
+        "Choco chips",
+        "Milk",
+        "Gram flour",
+        "Jaggery",
+        "Ghee"
+      ],
+      "categories": [
+        "oats",
+        "choco"
+      ],
       "available": true
     }
   ],
@@ -95,10 +176,25 @@
     "image": "images/laddu.webp"
   },
   "testimonials": [
-    { "quote": "Parcel received ho gya. Packaging bhut achi hai. Taste bhut bhut acha h.", "from": "A parent, on Instagram" },
-    { "quote": "Maine abhi taste ki aur baby ne bhi. Boht hi jyada tasty cookies hain aur totally fresh. Thanks a lot ❤️ My baby is asking for cookie again and again.", "from": "A mom, on Instagram" },
-    { "quote": "I receive my parcel, I test sample cookies, it was amazing 👌 Thank you.", "from": "A customer, on Instagram" },
-    { "quote": "Cookies bhut tasty h. Mne ragi cookies order kiye hai… and that was superb. Bhut jyda soft hai and healthy b.", "from": "A mom, on WhatsApp" },
-    { "quote": "Raagi cookies are one of the healthiest and tasty biscuits I have ever taken. Not only me, all my family members are in love with your product. Even my 2 year old niece liked it so much that he didn't ask about the cookies he used to eat. Great product.", "from": "A customer, on WhatsApp" }
+    {
+      "quote": "Parcel received ho gya. Packaging bhut achi hai. Taste bhut bhut acha h.",
+      "from": "A parent, on Instagram"
+    },
+    {
+      "quote": "Maine abhi taste ki aur baby ne bhi. Boht hi jyada tasty cookies hain aur totally fresh. Thanks a lot ❤️ My baby is asking for cookie again and again.",
+      "from": "A mom, on Instagram"
+    },
+    {
+      "quote": "I receive my parcel, I test sample cookies, it was amazing 👌 Thank you.",
+      "from": "A customer, on Instagram"
+    },
+    {
+      "quote": "Cookies bhut tasty h. Mne ragi cookies order kiye hai… and that was superb. Bhut jyda soft hai and healthy b.",
+      "from": "A mom, on WhatsApp"
+    },
+    {
+      "quote": "Raagi cookies are one of the healthiest and tasty biscuits I have ever taken. Not only me, all my family members are in love with your product. Even my 2 year old niece liked it so much that he didn't ask about the cookies he used to eat. Great product.",
+      "from": "A customer, on WhatsApp"
+    }
   ]
 }

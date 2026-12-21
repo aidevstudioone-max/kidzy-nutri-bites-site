@@ -16,7 +16,7 @@ const pick = (arr, w) => { let t = w.reduce((a, b) => a + b, 0) * rnd(); for (le
 const DB = { products: [], settings: [], testimonials: [], orders: [] };
 const ready = fetch('../content/site.json', { cache: 'no-cache' }).then(r => r.json()).then(site => {
   DB.products = site.products.map((p, i) => ({ id: '00000000-0000-4000-8000-' + String(i + 1).padStart(12, '0'), name: p.name, tagline: p.tagline, price: p.price, weight: p.weight, image: p.image, ingredients: p.ingredients, categories: p.categories, available: p.available !== false, sort_order: i + 1, created_at: new Date().toISOString() }));
-  DB.settings = [{ id: 1, whatsapp: site.whatsapp, ordering_open: true, notice: '', hero_image: site.heroImage, story_image: site.storyImage, story_image2: site.storyImage2, why_image: site.whyImage, laddus_show: true, laddus_title: site.laddus.title, laddus_text: site.laddus.text, laddus_image: site.laddus.image, reset_contact: 'Thikaana, your website team' }];
+  DB.settings = [{ id: 1, whatsapp: site.whatsapp, email: site.email || '', ordering_open: true, notice: '', hero_image: site.heroImage, story_image: site.storyImage, story_image2: site.storyImage2, why_image: site.whyImage, laddus_show: true, laddus_title: site.laddus.title, laddus_text: site.laddus.text, laddus_image: site.laddus.image, reset_contact: 'Thikaana, your website team' }];
   DB.testimonials = site.testimonials.map((t, i) => ({ id: 't' + i, quote: t.quote, from_label: t.from, sort_order: i + 1 }));
 
   /* ~200 days of sample orders, growing over time */

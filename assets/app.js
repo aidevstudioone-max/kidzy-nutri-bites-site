@@ -22,6 +22,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const sbHeaders = () => ({ apikey: SB.publishableKey, 'Content-Type': 'application/json' });
 const sbGet = path => fetch(SB.supabaseUrl + '/rest/v1/' + path, { headers: sbHeaders(), cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 const sbRpc = (fn, body, keepalive) => fetch(SB.supabaseUrl + '/rest/v1/rpc/' + fn, { method: 'POST', headers: sbHeaders(), body: JSON.stringify(body), keepalive: !!keepalive });
+const safeEmail = v => { const e = txt(v, 100).toLowerCase(); return /^[^@\s<>"']+@[^@\s<>"']+\.[a-z]{2,}$/.test(e) ? e : ''; };
 const safePhone = v => { const r = String(v ?? ''); if (/[^\d\s+()-]/.test(r)) return ''; const d = r.replace(/\D/g, ''); return d.length >= 10 && d.length <= 15 ? d : ''; };
 const safePrice = v => { const n = Number(v); return Number.isFinite(n) && n > 0 && n <= 100000 ? Math.round(n) : null; };
 const CATS = ['millet', 'oats', 'choco', 'classic'];
@@ -49,6 +50,7 @@ function clean(raw) {
   const l = r.laddus && typeof r.laddus === 'object' ? r.laddus : {};
   return {
     whatsapp: safePhone(r.whatsapp),
+    email: safeEmail(r.email),
     open: r.orderingOpen !== false,
     notice: txt(r.notice, 160),
     imgs: { heroImage: safeImg(r.heroImage), storyImage: safeImg(r.storyImage), storyImage2: safeImg(r.storyImage2), whyImage: safeImg(r.whyImage) },
@@ -74,6 +76,8 @@ const flt = $('#flt'); F.forEach((f, i) => { const b = el('button', '', f[1]); b
 function renderContent() {
   $$('img[data-k]').forEach(i => { const v = S.imgs[i.dataset.k]; if (v) i.src = v; });
   $$('.phn').forEach(e => e.textContent = S.whatsapp ? fmtPhone(S.whatsapp) : '');
+  $$('.em').forEach(a => { a.textContent = S.email; a.href = S.email ? 'mailto:' + S.email + '?subject=' + encodeURIComponent('Kidzy Nutri Bites: feedback / enquiry') : '#'; });
+  $$('.emrow').forEach(e => e.hidden = !S.email);
   const nt = $('#notice'); nt.textContent = S.notice; nt.hidden = !S.notice;
   const n = S.products.length; $('#cn').textContent = NUM[n] || n; $('#pcount').dataset.n = n;
 
@@ -231,7 +235,7 @@ observe();
 function fromDb([st, pr, te]) {
   const x = st && st[0] || {};
   return {
-    whatsapp: x.whatsapp, orderingOpen: x.ordering_open, notice: x.notice,
+    whatsapp: x.whatsapp, email: x.email, orderingOpen: x.ordering_open, notice: x.notice,
     heroImage: x.hero_image, storyImage: x.story_image, storyImage2: x.story_image2, whyImage: x.why_image,
     products: (pr || []).map(p => ({ id: p.id, name: p.name, tagline: p.tagline, price: p.price, weight: p.weight, image: p.image, ingredients: p.ingredients, categories: p.categories, available: p.available })),
     laddus: { show: x.laddus_show, title: x.laddus_title, text: x.laddus_text, image: x.laddus_image },

@@ -274,8 +274,9 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
     <div class="ph"><div><h2>Shop settings</h2><p>WhatsApp number, notices, the laddu section and the main photos.</p></div></div>
     <form class="card" id="s-form" novalidate>
       <div class="ed">
-        <div class="fld"><label for="s-wa">WhatsApp number for orders</label><p class="hint">Country code + number, digits only. Example: 919022683699</p><input id="s-wa" type="tel" inputmode="numeric" maxlength="15"></div>
+        <div class="fld"><label for="s-wa">WhatsApp number for orders</label><p class="hint">Country code + number, digits only. Example: 919555611935</p><input id="s-wa" type="tel" inputmode="numeric" maxlength="15"></div>
         <div class="fld"><span style="display:block;font-weight:800;font-size:14px;margin-bottom:6px">Orders</span><label class="tog"><input id="s-open" type="checkbox"> Taking orders right now</label><p class="hint">Turn off for holidays. Customers can still browse.</p></div>
+        <div class="fld full"><label for="s-email">Email shown on the website (optional)</label><p class="hint">For feedback, gift and bulk orders. Leave empty to hide it.</p><input id="s-email" type="email" maxlength="100" autocomplete="off"></div>
         <div class="fld full"><label for="s-notice">Notice banner (optional)</label><p class="hint">Shown at the top of the shop, e.g. Orders placed today ship on Monday. Leave empty to hide.</p><input id="s-notice" type="text" maxlength="160"></div>
         <div class="fld full"><h3 style="font-size:20px;margin:8px 0 10px">Laddu section</h3><label class="tog"><input id="s-lshow" type="checkbox"> Show the laddu section</label></div>
         <div class="fld"><label for="s-lt">Heading</label><input id="s-lt" type="text" maxlength="80"></div>
@@ -322,9 +323,9 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 <dialog id="dlg"><h3 id="dlg-t"></h3><p id="dlg-m"></p><div class="row"><button class="btn ghost" id="dlg-no" type="button">Cancel</button><button class="btn warn" id="dlg-yes" type="button">Delete</button></div></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="../assets/config.js?v=7"></script>
+<script src="../assets/config.js?v=8"></script>
 <script src="../vendor/supabase-js-2.120.0.js"></script>
-<script src="demo.js?v=7"></script>
-<script src="admin.js?v=7"></script>
+<script src="demo.js?v=8"></script>
+<script src="admin.js?v=8"></script>
 </body>
 </html>

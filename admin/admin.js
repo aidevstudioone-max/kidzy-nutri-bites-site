@@ -530,7 +530,7 @@ async function delProduct(p) {
 const IMG_FIELDS = [['hero_image', 'Top banner photo'], ['story_image', 'Our story photo'], ['story_image2', 'Our story small photo'], ['why_image', 'Why parents choose us photo'], ['laddus_image', 'Laddu section photo']];
 function renderSite() {
   const s = D.settings; if (!s) return;
-  $('s-wa').value = s.whatsapp; $('s-open').checked = s.ordering_open; $('s-notice').value = s.notice;
+  $('s-wa').value = s.whatsapp; $('s-email').value = s.email || ''; $('s-open').checked = s.ordering_open; $('s-notice').value = s.notice;
   $('s-lshow').checked = s.laddus_show; $('s-lt').value = s.laddus_title; $('s-lx').value = s.laddus_text; $('s-rc').value = s.reset_contact;
   const box = $('s-imgs'); box.replaceChildren();
   IMG_FIELDS.forEach(([k, l]) => {
@@ -551,7 +551,9 @@ $('s-form').addEventListener('submit', e => {
     const err = $('s-err'); err.textContent = '';
     const wa = $('s-wa').value.replace(/\D/g, '');
     if (!/^[0-9]{10,15}$/.test(wa)) { err.textContent = 'WhatsApp number must be 10 to 15 digits, with country code (e.g. 91…).'; return; }
-    const row = { whatsapp: wa, ordering_open: $('s-open').checked, notice: $('s-notice').value.trim().slice(0, 160), laddus_show: $('s-lshow').checked,
+    const em = $('s-email').value.trim().toLowerCase();
+    if (em && !/^[^@\s<>"']+@[^@\s<>"']+\.[a-z]{2,}$/.test(em)) { err.textContent = 'That email address does not look right.'; return; }
+    const row = { whatsapp: wa, email: em, ordering_open: $('s-open').checked, notice: $('s-notice').value.trim().slice(0, 160), laddus_show: $('s-lshow').checked,
       laddus_title: $('s-lt').value.trim().slice(0, 80), laddus_text: $('s-lx').value.trim().slice(0, 400), reset_contact: $('s-rc').value.trim().slice(0, 80), updated_at: new Date().toISOString() };
     try {
       for (const [k] of IMG_FIELDS) { const f = $('si-' + k).files[0]; if (f) row[k] = await uploadPhoto(f, k.replace('_', '-')); }
